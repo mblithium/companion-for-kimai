@@ -41,6 +41,19 @@ body {
   border: 1px solid var(--ke-border); border-radius: 6px; background: transparent;
   color: inherit; font-size: 15px; cursor: pointer; padding: 2px 8px;
 }
+.ke-pop-loading {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 92px; font-size: 13px; opacity: 0.75;
+}
+.ke-pop-spinner {
+  width: 18px; height: 18px; box-sizing: border-box; flex: none;
+  border: 2px solid var(--ke-border); border-top-color: var(--ke-green);
+  border-radius: 50%; animation: ke-pop-spin 0.8s linear infinite;
+}
+@keyframes ke-pop-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ke-pop-spinner, .ke-pop-refresh:disabled { animation: none; }
+}
 .ke-pop-sec { margin-bottom: 12px; }
 .ke-pop-stats-row { display: flex; gap: 8px; }
 .ke-pop-stat {
@@ -72,7 +85,7 @@ body {
   color: inherit; opacity: 0.65; font-size: 13px; cursor: pointer; padding: 1px 7px;
 }
 .ke-pop-refresh:hover:not(:disabled) { opacity: 1; }
-.ke-pop-refresh:disabled { opacity: 0.4; cursor: wait; }
+.ke-pop-refresh:disabled { opacity: 0.6; cursor: wait; animation: ke-pop-spin 0.8s linear infinite; }
 .ke-pop-sec h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; margin: 0 0 6px; }
 .ke-pop-field { margin-bottom: 6px; }
 .ke-pop-check { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -149,6 +162,15 @@ body {
   font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .ke-pop-btn:disabled { opacity: 0.6; cursor: wait; }
+.ke-pop-btn-loading::after {
+  content: ""; display: inline-block; width: 13px; height: 13px; box-sizing: border-box;
+  margin-left: 8px; vertical-align: -2px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  animation: ke-pop-spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ke-pop-btn-loading::after { animation: none; }
+}
 .ke-pop-btn-primary { background: var(--ke-green); color: var(--ke-on-green); width: 100%; }
 .ke-pop-start-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; line-height: 1; }
 .ke-pop-btn-primary:hover { background: var(--ke-green-dark); }

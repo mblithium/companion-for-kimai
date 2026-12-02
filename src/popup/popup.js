@@ -23,9 +23,17 @@
   }
 
   function show(view) {
+    ui.loading.hidden = view !== 'loading';
     ui.setup.hidden = view !== 'setup';
     ui.error.hidden = view !== 'error';
     ui.main.hidden = view !== 'main';
+  }
+
+  function setButtonLoading(button, loading) {
+    if (!button) return;
+    button.classList.toggle('ke-pop-btn-loading', loading);
+    if (loading) button.setAttribute('aria-busy', 'true');
+    else if (typeof button.removeAttribute === 'function') button.removeAttribute('aria-busy');
   }
 
   function showError(msg) {
@@ -150,6 +158,7 @@
       stop.setAttribute('aria-label', KE.T.stop);
       stop.addEventListener('click', async () => {
         stop.disabled = true;
+        setButtonLoading(stop, true);
         try {
           await KE.apiPatch('/api/timesheets/' + encodeURIComponent(t.id) + '/stop');
           setStatus(KE.T.stoppedOk, 'ok');
@@ -157,6 +166,9 @@
           await KE.reloadKimaiTabs(kimaiBase);
         } catch (e) {
           setStatus(popError(e, KE.T.stopFail), 'err');
+        } finally {
+          stop.disabled = false;
+          setButtonLoading(stop, false);
         }
       });
       const edit = document.createElement('button');
@@ -260,14 +272,17 @@
       };
       if (KE.timeValue(t.begin) !== beginInput.value) payload.begin = beginApi;
       saveBtn.disabled = true;
+      setButtonLoading(saveBtn, true);
       try {
         await KE.apiPatch('/api/timesheets/' + encodeURIComponent(t.id), payload);
         setStatus(KE.T.updatedOk, 'ok');
         await refresh();
         await KE.reloadKimaiTabs(kimaiBase);
       } catch (e) {
-        saveBtn.disabled = false;
         showError(popError(e, KE.T.updateFail));
+      } finally {
+        saveBtn.disabled = false;
+        setButtonLoading(saveBtn, false);
       }
     };
     saveBtn.addEventListener('click', () => { doSave().catch(() => {}); });
@@ -498,6 +513,7 @@
 
   async function continueTimer(t, btn) {
     btn.disabled = true;
+    setButtonLoading(btn, true);
     try {
       const projectId = KE.entityId(t.project);
       const activityId = KE.entityId(t.activity);
@@ -525,6 +541,7 @@
       setStatus(popError(e, KE.T.startFail), 'err');
     } finally {
       btn.disabled = false;
+      setButtonLoading(btn, false);
     }
   }
 
@@ -543,6 +560,7 @@
     }
     const description = ui.desc.value.trim();
     ui.start.disabled = true;
+    setButtonLoading(ui.start, true);
     try {
       const tagNames = await KE.ensureTags(ui.tags.getValues());
       const payload = { begin: KE.nowLocal(), project: Number(projectId), activity: Number(activityId) };
@@ -558,6 +576,7 @@
       setStatus(popError(e, KE.T.startFail), 'err');
     } finally {
       ui.start.disabled = false;
+      setButtonLoading(ui.start, false);
     }
   }
   function projectsForCustomer(customerId) {
@@ -851,6 +870,7 @@
 
   async function boot() {
     ui = {
+      loading: $('ke-pop-loading'),
       setup: $('ke-pop-setup'), setupMsg: $('ke-pop-setup-msg'), setupBtn: $('ke-pop-setup-btn'),
       error: $('ke-pop-error'), errorMsg: $('ke-pop-error-msg'),
       main: $('ke-pop-main'), active: $('ke-pop-active'), today: $('ke-pop-today'),
@@ -865,6 +885,7 @@
       groupToggle: $('ke-pop-group-toggle'),
       draftRow: $('ke-pop-draft-row'), draftCheck: $('ke-pop-draft'),
     };
+    show('loading');
     await KE.applyLocale();
     KE.translatePage(document);
     await KE.applyTheme();
@@ -1011,7 +1032,6 @@
         }
       };
 
-      show('main');
       renderFootTips();
       ui.draftRow.hidden = settings.draftEnabled !== true;
       setSectionCollapsed(ui.todayToggle, ui.today, true);
@@ -1025,6 +1045,7 @@
         return;
       }
       await refresh();
+      show('main');
       tick = setInterval(tickDurations, 1000);
       if (tickToday) clearInterval(tickToday);
       tickToday = setInterval(() => { refreshToday(false, true); refreshRecent(false, true); }, KE.CACHE_TTL.today);
