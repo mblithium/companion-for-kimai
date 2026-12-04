@@ -813,7 +813,13 @@
   },
   "ui_dayPageInfo": {
     "message": "$PAGE$ ページ目",
-    "description": "Current page in the timesheet entries list."
+    "description": "Current page in the timesheet entries list.",
+    "placeholders": {
+      "page": {
+        "content": "$1",
+        "description": "現在のページ番号。"
+      }
+    }
   },
   "ui_entriesPeriod": {
     "message": "期間で記録を絞り込む",

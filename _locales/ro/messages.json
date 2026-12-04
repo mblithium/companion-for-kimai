@@ -813,7 +813,13 @@
   },
   "ui_dayPageInfo": {
     "message": "Pagina $PAGE$",
-    "description": "Current page in the timesheet entries list."
+    "description": "Current page in the timesheet entries list.",
+    "placeholders": {
+      "page": {
+        "content": "$1",
+        "description": "Numărul paginii curente."
+      }
+    }
   },
   "ui_entriesPeriod": {
     "message": "Filtrează înregistrările după perioadă",

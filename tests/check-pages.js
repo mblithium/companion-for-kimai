@@ -48,6 +48,34 @@ for (const html of ['src/popup/popup.html', 'src/popup/focus.html', 'src/options
   }
 }
 {
+  const localeRoot = path.join(ROOT, '_locales');
+  for (const locale of fs.readdirSync(localeRoot)) {
+    const localeFile = path.join(localeRoot, locale, 'messages.json');
+    if (!fs.existsSync(localeFile)) continue;
+    let messages;
+    try {
+      messages = JSON.parse(fs.readFileSync(localeFile, 'utf8'));
+    } catch (e) {
+      failures++;
+      console.log('FAILED invalid locale messages: ' + localeFile);
+      continue;
+    }
+    for (const [key, entry] of Object.entries(messages)) {
+      const used = [...String(entry.message || '').matchAll(/\$([A-Za-z0-9_]+)\$/g)]
+        .map((match) => match[1].toLowerCase());
+      const placeholders = entry.placeholders || {};
+      const missing = [...new Set(used)].filter((name) =>
+        !placeholders[name] || typeof placeholders[name].content !== 'string');
+      if (missing.length) {
+        failures++;
+        console.log('FAILED ' + localeFile + ' ' + key +
+          ' uses undefined placeholders: ' + missing.join(', '));
+      }
+    }
+  }
+  if (!failures) console.log('ok   locale message placeholders are declared');
+}
+{
   const contentFiles = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest/chrome.json'), 'utf8')).content_scripts[0].js;
   for (const f of contentFiles) {
     if (!fs.existsSync(path.join(ROOT, f))) {

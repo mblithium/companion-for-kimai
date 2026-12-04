@@ -813,7 +813,13 @@
   },
   "ui_dayPageInfo": {
     "message": "Página $PAGE$",
-    "description": "Current page in the timesheet entries list."
+    "description": "Current page in the timesheet entries list.",
+    "placeholders": {
+      "page": {
+        "content": "$1",
+        "description": "Número da página atual."
+      }
+    }
   },
   "ui_entriesPeriod": {
     "message": "Filtrar registros por período",

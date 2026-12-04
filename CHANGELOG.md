@@ -4,6 +4,13 @@ English version. [Leia em português](docs/CHANGELOG-PT_BR.md).
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.27.2] — 2026-12-03
+### Fixed
+- Declared the page-number placeholder in every locale file so Chrome can load
+  the extension manifest and localized messages.
+### Changed
+- Static checks now verify that every locale message declares its placeholders.
+
 ## [0.27.1] — 2026-12-03
 ### Fixed
 - The popup entry-edit test now uses a deterministic clock, avoiding false

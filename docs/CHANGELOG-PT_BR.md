@@ -4,6 +4,14 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [0.27.2] — 2026-12-03
+### Fixed
+- Declarado o placeholder do número da página em todos os idiomas para o
+  Chrome carregar o manifesto e as mensagens localizadas.
+### Changed
+- As verificações agora confirmam que todas as mensagens declaram seus
+  placeholders.
+
 ## [0.27.1] — 2026-12-03
 ### Fixed
 - O teste de edição de registros agora usa um relógio determinístico, evitando
