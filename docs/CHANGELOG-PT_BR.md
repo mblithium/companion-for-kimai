@@ -4,6 +4,14 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [0.27.1] — 2026-12-03
+### Fixed
+- O teste de edição de registros agora usa um relógio determinístico, evitando
+  falhas quando o CI roda antes dos horários de fixture.
+### Changed
+- O CI executa verificações e empacotamento sem a suíte funcional; os testes
+  continuam disponíveis localmente por `npm test`.
+
 ## [0.27.0] — 2026-12-03
 ### Added
 - Página de registros no popup com filtros por dia, semana atual e mês atual,
