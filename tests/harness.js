@@ -961,6 +961,86 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     patchedTimers[0].body.description === 'revisado no popup' && patchedTimers[0].body.tags === 'Alexander' &&
     patchedTimers[0].body.begin === KE.timeToApi(activeStub[0].begin, activePastTime) &&
     Object.keys(patchedTimers[0].body).sort().join(',') === 'activity,begin,description,project,tags', patchedTimers[0] && patchedTimers[0].body);
+  const originalPopupApiGet = KE.apiGet;
+  const dayKeyForPopup = KE.todayKey();
+  const dayEntry = {
+    id: 8801, project: { id: 200, name: 'Site São Paulo', parentTitle: 'São Paulo Tech' },
+    activity: { id: 1655, name: 'Consequuntur dolor' },
+    begin: dayKeyForPopup + 'T09:00:00', end: dayKeyForPopup + 'T10:00:00',
+    duration: 3600, description: 'registro de hoje', tags: ['Alexander'],
+  };
+  const dayListEntries = [dayEntry];
+  for (let i = 0; i < 10; i++) {
+    dayListEntries.push(Object.assign({}, dayEntry, {
+      id: 8810 + i,
+      begin: dayKeyForPopup + 'T08:' + String(i).padStart(2, '0') + ':00',
+      end: dayKeyForPopup + 'T08:' + String(i + 1).padStart(2, '0') + ':00',
+      duration: 60,
+    }));
+  }
+  let dayListRequest = '';
+  KE.apiGet = async (path) => {
+    if (path.startsWith('/api/timesheets?begin=')) {
+      dayListRequest = path;
+      return dayListEntries;
+    }
+    if (path === '/api/timesheets/active') return [];
+    return originalPopupApiGet(path);
+  };
+  popEls['ke-pop-day-open'].fire('click');
+  await sleep(250);
+  check('today entries open an internal popup page', popEls['ke-pop-home-view'].hidden &&
+    popEls['ke-pop-day-view'].hidden === false, [popEls['ke-pop-home-view'].hidden, popEls['ke-pop-day-view'].hidden]);
+  check('today entries request a date range and page size', dayListRequest.includes('begin=') &&
+    dayListRequest.includes('end=') && dayListRequest.includes('size=500') && dayListRequest.includes('page=1'), dayListRequest);
+  let dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
+  check('today entries show a page with edit actions', !!dayRow &&
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 10 &&
+    findAll(dayRow, 'ke-pop-btn-edit').length === 1 &&
+    findAll(dayRow, 'ke-pop-timer-title')[0].textContent.includes('Consequuntur dolor'));
+  check('today entries pagination shows current page', popEls['ke-pop-day-pagination'].hidden === false &&
+    popEls['ke-pop-day-page-info'].textContent === 'Página 1 de 2');
+  popEls['ke-pop-day-next'].fire('click');
+  check('today entries pagination moves forward', findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 1 &&
+    popEls['ke-pop-day-page-info'].textContent === 'Página 2 de 2' &&
+    popEls['ke-pop-day-next'].disabled);
+  popEls['ke-pop-day-prev'].fire('click');
+  check('today entries pagination returns to first page', findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 10 &&
+    popEls['ke-pop-day-page-info'].textContent === 'Página 1 de 2');
+  dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
+  findAll(dayRow, 'ke-pop-btn-edit')[0].fire('click');
+  await sleep(300);
+  const secondDayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[1];
+  findAll(secondDayRow, 'ke-pop-btn-edit')[0].fire('click');
+  await sleep(300);
+  check('opening another entry closes the previous editor',
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-edit-form').length === 1 &&
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0].querySelectorAll('input').length === 0);
+  dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
+  findAll(dayRow, 'ke-pop-btn-edit')[0].fire('click');
+  await sleep(300);
+  check('switching back still keeps a single editor',
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-edit-form').length === 1);
+  dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
+  const dayEditForm = findAll(popEls['ke-pop-day-list'], 'ke-pop-edit-form')[0];
+  const dayTimeInputs = dayEditForm ? dayEditForm.querySelectorAll('input').filter((n) => n.type === 'time') : [];
+  check('completed entry edit includes start and end time', dayTimeInputs.length === 2 &&
+    dayTimeInputs[0].value === '09:00' && dayTimeInputs[1].value === '10:00', dayTimeInputs.map((n) => n.value));
+  patchedTimers.length = 0;
+  dayTimeInputs[1].value = '10:30';
+  findAll(dayEditForm, 'ke-pop-edit-save')[0].fire('click');
+  await sleep(350);
+  check('completed entry saves the changed end time', patchedTimers.length === 1 &&
+    patchedTimers[0].id === '8801' && patchedTimers[0].body.end === dayKeyForPopup + 'T10:30:00', patchedTimers);
+  check('edit confirmation is a dismissing toast instead of sticky status',
+    popEls['ke-pop-toast'].hidden === false &&
+    popEls['ke-pop-toast'].classList.contains('ke-show') &&
+    popEls['ke-pop-toast'].textContent === KE.T.updatedOk &&
+    popEls['ke-pop-status'].textContent === '');
+  KE.apiGet = originalPopupApiGet;
+  popEls['ke-pop-day-back'].fire('click');
+  check('today entries can return to popup home', popEls['ke-pop-home-view'].hidden === false &&
+    popEls['ke-pop-day-view'].hidden === true);
   findAll(popEls['ke-pop-active'], 'ke-pop-btn-edit')[0].fire('click');
   await sleep(400);
   findAll(popEls['ke-pop-active'], 'ke-pop-edit-cancel')[0].fire('click');
@@ -1066,6 +1146,15 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   check('popup footer stays fixed on scroll', !!popupFootCss &&
     /position:\s*sticky/.test(popupFootCss[1]) && /bottom:\s*0/.test(popupFootCss[1]) &&
     /background:\s*var\(--ke-bg\)/.test(popupFootCss[1]));
+  const dayToolbarCss = popCss.match(/\.ke-pop-day-toolbar\s*\{([^}]*)\}/);
+  const dayPaginationCss = popCss.match(/\.ke-pop-pagination\s*\{([^}]*)\}/);
+  check('today entries toolbar stays below the popup header',
+    /ke-pop-day-toolbar/.test(popHtmlForIcons) && !!dayToolbarCss &&
+    /position:\s*sticky/.test(dayToolbarCss[1]) && /top:\s*46px/.test(dayToolbarCss[1]) &&
+    /background:\s*var\(--ke-bg\)/.test(dayToolbarCss[1]));
+  check('today entries pagination stays at the popup bottom', !!dayPaginationCss &&
+    /position:\s*sticky/.test(dayPaginationCss[1]) && /bottom:\s*0/.test(dayPaginationCss[1]) &&
+    /background:\s*var\(--ke-bg\)/.test(dayPaginationCss[1]));
   const optCss = fs.readFileSync(path.join(ROOT, 'src/options/options.css'), 'utf8');
   const themeCss = ['src/common/theme.css', ...fs.readdirSync(path.join(ROOT, 'src/common/themes'))
     .filter((f) => f.endsWith('.css')).map((f) => path.join('src/common/themes', f))]

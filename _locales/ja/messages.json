@@ -67,9 +67,17 @@
     "message": "開始時刻",
     "description": "Label for the start-time field."
   },
+  "end": {
+    "message": "終了時刻",
+    "description": "Label for the end-time field."
+  },
   "invalidBegin": {
     "message": "開始時刻が無効か、未来の時刻です。",
     "description": "Error shown for an invalid or future start time."
+  },
+  "invalidTimeRange": {
+    "message": "終了時刻は開始時刻より後で、未来の時刻にはできません。",
+    "description": "Error shown for an invalid timesheet time range."
   },
   "start": {
     "message": "開始",
@@ -774,6 +782,38 @@
   "ui_popupTracker": {
     "message": "タイマーを追跡",
     "description": "Popup text (options/popup)."
+  },
+  "ui_todayEntries": {
+    "message": "今日の記録",
+    "description": "Button to open today's timesheet entries in the popup."
+  },
+  "ui_todayEntriesTitle": {
+    "message": "今日の記録",
+    "description": "Title of the popup view listing today's timesheet entries."
+  },
+  "ui_backToPopup": {
+    "message": "戻る",
+    "description": "Button to return from the entry list to the popup home."
+  },
+  "ui_refreshTodayEntries": {
+    "message": "今日の記録を更新",
+    "description": "Label of the refresh button in today's entries view."
+  },
+  "ui_pagination": {
+    "message": "ページ送り",
+    "description": "Accessible label of the today's entries pagination controls."
+  },
+  "ui_previousPage": {
+    "message": "前のページ",
+    "description": "Accessible label of the previous-page button."
+  },
+  "ui_nextPage": {
+    "message": "次のページ",
+    "description": "Accessible label of the next-page button."
+  },
+  "ui_dayPageInfo": {
+    "message": "$PAGES$ ページ中 $PAGE$ ページ目",
+    "description": "Current page and total pages in the today's entries list."
   },
   "ui_popupSetupNoBase": {
     "message": "ポップアップを使うには、設定で Kimai の URL を入力してください。",

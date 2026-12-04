@@ -67,9 +67,17 @@
     "message": "Ora de început",
     "description": "Label for the start-time field."
   },
+  "end": {
+    "message": "Ora de sfârșit",
+    "description": "Label for the end-time field."
+  },
   "invalidBegin": {
     "message": "Oră de început nevalidă.",
     "description": "Error shown for an invalid or future start time."
+  },
+  "invalidTimeRange": {
+    "message": "Ora de sfârșit trebuie să fie după ora de început și să nu fie în viitor.",
+    "description": "Error shown for an invalid timesheet time range."
   },
   "start": {
     "message": "Pornește",
@@ -774,6 +782,38 @@
   "ui_popupTracker": {
     "message": "Urmărește cronometrul",
     "description": "Popup text (options/popup)."
+  },
+  "ui_todayEntries": {
+    "message": "Înregistrările de azi",
+    "description": "Button to open today's timesheet entries in the popup."
+  },
+  "ui_todayEntriesTitle": {
+    "message": "Înregistrările de azi",
+    "description": "Title of the popup view listing today's timesheet entries."
+  },
+  "ui_backToPopup": {
+    "message": "Înapoi",
+    "description": "Button to return from the entry list to the popup home."
+  },
+  "ui_refreshTodayEntries": {
+    "message": "Reîmprospătează înregistrările de azi",
+    "description": "Label of the refresh button in today's entries view."
+  },
+  "ui_pagination": {
+    "message": "Paginare",
+    "description": "Accessible label of the today's entries pagination controls."
+  },
+  "ui_previousPage": {
+    "message": "Pagina anterioară",
+    "description": "Accessible label of the previous-page button."
+  },
+  "ui_nextPage": {
+    "message": "Pagina următoare",
+    "description": "Accessible label of the next-page button."
+  },
+  "ui_dayPageInfo": {
+    "message": "Pagina $PAGE$ din $PAGES$",
+    "description": "Current page and total pages in the today's entries list."
   },
   "ui_popupSetupNoBase": {
     "message": "Setează URL-ul Kimai în setări pentru a folosi popup-ul.",

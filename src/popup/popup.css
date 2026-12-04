@@ -121,6 +121,32 @@ body {
   display: flex; align-items: center; gap: 8px;
   border: 1px solid var(--ke-border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px;
 }
+.ke-pop-day-row { align-items: center; }
+.ke-pop-day-row .ke-pop-timer-sub { overflow-wrap: anywhere; }
+.ke-pop-day-toolbar {
+  position: sticky;
+  top: 46px;
+  z-index: 9;
+  margin: -12px -14px 8px;
+  padding: 8px 14px 6px;
+  background: var(--ke-bg);
+  border-bottom: 1px solid var(--ke-border);
+}
+.ke-pop-pagination {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 8px -14px -12px;
+  padding: 8px 14px 12px;
+  background: var(--ke-bg);
+  border-top: 1px solid var(--ke-border);
+}
+.ke-pop-pagination .ke-pop-page-btn { min-width: 34px; padding: 4px 10px; background: transparent; border: 1px solid var(--ke-border); color: inherit; }
+.ke-pop-pagination .ke-pop-page-btn:disabled { opacity: 0.4; cursor: default; }
 .ke-pop-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--ke-green); flex: none;
@@ -199,6 +225,29 @@ body {
 .ke-pop-status { font-size: 12px; min-height: 1.2em; margin-top: 4px; }
 .ke-pop-status[data-kind="ok"] { color: var(--ke-green-text); font-weight: 600; }
 .ke-pop-status[data-kind="err"] { color: var(--ke-red-text); font-weight: 600; }
+.ke-pop-toast {
+  position: fixed;
+  right: 14px;
+  bottom: 56px;
+  z-index: 20;
+  max-width: calc(100vw - 56px);
+  padding: 10px 16px;
+  border: 1px solid var(--ke-border);
+  border-radius: 8px;
+  background: var(--ke-surface);
+  color: var(--ke-text);
+  box-shadow: 0 8px 24px var(--ke-shadow);
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+  cursor: pointer;
+}
+.ke-pop-toast.ke-show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.ke-pop-toast[data-kind="ok"] { border-color: var(--ke-green); }
+.ke-pop-toast[data-kind="err"] { border-color: var(--ke-red-text); }
 .ke-pop-foot {
   position: sticky;
   bottom: 0;

@@ -7,10 +7,28 @@
   let tick = null;
   let tickToday = null;
   let statsTick = null;
+  let toastTimer = null;
 
   function setStatus(msg, kind) {
     ui.status.textContent = msg || '';
     ui.status.dataset.kind = kind || '';
+  }
+  function showToast(msg, kind) {
+    if (!ui.toast) return;
+    clearTimeout(toastTimer);
+    if (!msg) {
+      ui.toast.hidden = true;
+      ui.toast.classList.remove('ke-show');
+      return;
+    }
+    ui.toast.textContent = msg;
+    ui.toast.dataset.kind = kind || '';
+    ui.toast.hidden = false;
+    requestAnimationFrame(() => ui.toast.classList.add('ke-show'));
+    toastTimer = setTimeout(() => {
+      ui.toast.classList.remove('ke-show');
+      ui.toast.hidden = true;
+    }, 2000);
   }
   function popError(e, fallback) {
     const detail = String((e && e.serverMessage) || '').trim();
@@ -177,7 +195,13 @@
       edit.textContent = '✎';
       edit.title = KE.T.edit;
       edit.setAttribute('aria-label', KE.T.edit);
-      edit.addEventListener('click', () => { openActiveEdit(row, t.id).catch(() => {}); });
+      edit.addEventListener('click', () => {
+        openTimesheetEdit(row, t, async () => refreshActive(), async () => {
+          await KE.localRemove(['keCacheToday', 'keCacheRecent']);
+          await refresh();
+          await KE.reloadKimaiTabs(kimaiBase);
+        }).catch(() => {});
+      });
       row.appendChild(dot);
       row.appendChild(info);
       row.appendChild(edit);
@@ -186,8 +210,7 @@
     });
   }
 
-  async function openActiveEdit(row, timerId) {
-    const t = KE.state.active.find((x) => String(x.id) === String(timerId));
+  async function openTimesheetEdit(row, t, afterCancel, afterSave) {
     if (!t) return;
     const projId = KE.entityId(t.project);
     const actId = KE.entityId(t.activity);
@@ -207,6 +230,11 @@
     beginInput.type = 'time';
     beginInput.setAttribute('aria-label', KE.T.begin);
     beginInput.value = KE.timeValue(t.begin);
+    const endInput = document.createElement('input');
+    endInput.className = 'ke-pop-input';
+    endInput.type = 'time';
+    endInput.setAttribute('aria-label', KE.T.end);
+    endInput.value = t.end ? KE.timeValue(t.end) : '';
     const tagsCombo = KE.createMultiCombo({ searchPlaceholder: KE.T.tagsPh });
     const errBox = document.createElement('div');
     errBox.className = 'ke-pop-edit-error';
@@ -240,6 +268,7 @@
     form.appendChild(labeled(KE.T.activity, actCombo.root));
     form.appendChild(labeled(KE.T.description, descInput));
     form.appendChild(labeled(KE.T.begin, beginInput));
+    if (t.end) form.appendChild(labeled(KE.T.end, endInput));
     form.appendChild(labeled(KE.T.tags, tagsCombo.root));
     form.appendChild(errBox);
     form.appendChild(actions);
@@ -262,6 +291,16 @@
         showError(KE.T.invalidBegin);
         return;
       }
+      let endApi = '';
+      if (t.end) {
+        endApi = KE.timeToApi(t.end, endInput.value);
+        if (!endApi || Number.isNaN(new Date(endApi).getTime()) ||
+            new Date(endApi).getTime() <= new Date(beginApi).getTime() ||
+            new Date(endApi).getTime() > Date.now()) {
+          showError(KE.T.invalidTimeRange);
+          return;
+        }
+      }
       tagsCombo.flush();
       const tagNames = await KE.ensureTags(tagsCombo.getValues());
       const payload = {
@@ -271,13 +310,14 @@
         tags: tagNames.join(','),
       };
       if (KE.timeValue(t.begin) !== beginInput.value) payload.begin = beginApi;
+      if (t.end && KE.timeValue(t.end) !== endInput.value) payload.end = endApi;
       saveBtn.disabled = true;
       setButtonLoading(saveBtn, true);
       try {
         await KE.apiPatch('/api/timesheets/' + encodeURIComponent(t.id), payload);
-        setStatus(KE.T.updatedOk, 'ok');
-        await refresh();
-        await KE.reloadKimaiTabs(kimaiBase);
+        setStatus('', '');
+        showToast(KE.T.updatedOk, 'ok');
+        if (typeof afterSave === 'function') await afterSave();
       } catch (e) {
         showError(popError(e, KE.T.updateFail));
       } finally {
@@ -286,14 +326,21 @@
       }
     };
     saveBtn.addEventListener('click', () => { doSave().catch(() => {}); });
-    cancelBtn.addEventListener('click', () => { refreshActive().catch(() => {}); });
+    const cancelEdit = () => {
+      if (typeof afterCancel === 'function') afterCancel().catch(() => {});
+    };
+    cancelBtn.addEventListener('click', cancelEdit);
     descInput.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); doSave().catch(() => {}); }
-      else if (ev.key === 'Escape') refreshActive().catch(() => {});
+      else if (ev.key === 'Escape') cancelEdit();
     });
     beginInput.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); doSave().catch(() => {}); }
-      else if (ev.key === 'Escape') refreshActive().catch(() => {});
+      else if (ev.key === 'Escape') cancelEdit();
+    });
+    endInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); doSave().catch(() => {}); }
+      else if (ev.key === 'Escape') cancelEdit();
     });
 
     projectCombo.setLoading(true);
@@ -483,6 +530,178 @@
     }
     recents.forEach((t) => ui.today.appendChild(buildTodayRow(t)));
     return true;
+  }
+
+  let dayEntries = [];
+  let dayPage = 0;
+  let dayEditRow = null;
+  const DAY_PAGE_SIZE = 10;
+
+  function renderDayPage() {
+    dayEditRow = null;
+    const pageCount = Math.max(1, Math.ceil(dayEntries.length / DAY_PAGE_SIZE));
+    dayPage = Math.min(Math.max(0, dayPage), pageCount - 1);
+    ui.dayList.replaceChildren();
+    const start = dayPage * DAY_PAGE_SIZE;
+    dayEntries.slice(start, start + DAY_PAGE_SIZE).forEach((entry) => {
+      ui.dayList.appendChild(renderDayEntry(entry));
+    });
+    ui.dayPagination.hidden = pageCount <= 1;
+    ui.dayPrev.disabled = dayPage <= 0;
+    ui.dayNext.disabled = dayPage >= pageCount - 1;
+    ui.dayPageInfo.textContent = KE.uiText('ui.dayPageInfo', {
+      page: dayPage + 1,
+      pages: pageCount,
+    });
+  }
+
+  function renderDayEntry(t) {
+    const row = document.createElement('div');
+    row.className = 'ke-pop-today-row ke-pop-day-row';
+    row.dataset.timesheetId = String(t.id);
+    const info = document.createElement('div');
+    info.className = 'ke-pop-timer-info';
+    const title = document.createElement('div');
+    title.className = 'ke-pop-timer-title';
+    title.textContent = KE.describeProjectRef(t.project);
+    const activity = KE.describeActivityRef(t.activity);
+    if (activity) title.textContent += ' · ' + activity;
+    const sub = document.createElement('div');
+    sub.className = 'ke-pop-timer-sub';
+    const begin = KE.timeValue(t.begin);
+    const end = t.end ? KE.timeValue(t.end) : KE.T.activeNow;
+    const duration = t.end
+      ? KE.formatDuration(t.duration)
+      : KE.elapsedSince(t.begin);
+    sub.textContent = begin + '–' + end + ' · ' + duration +
+      (t.description ? ' — ' + t.description : '');
+    info.appendChild(title);
+    info.appendChild(sub);
+    const edit = document.createElement('button');
+    edit.className = 'ke-pop-btn ke-pop-btn-edit';
+    edit.type = 'button';
+    edit.textContent = '✎';
+    edit.title = KE.T.edit;
+    edit.setAttribute('aria-label', KE.T.edit);
+    edit.addEventListener('click', async () => {
+      let editTarget = row;
+      if (dayEditRow) {
+        renderDayPage();
+        editTarget = Array.from(ui.dayList.querySelectorAll('.ke-pop-day-row'))
+          .find((candidate) => candidate.dataset.timesheetId === String(t.id));
+      }
+      if (!editTarget) return;
+      dayEditRow = editTarget;
+      await openTimesheetEdit(editTarget, t, async () => {
+        if (dayEditRow === editTarget) dayEditRow = null;
+        renderDayPage();
+      }, async () => {
+        if (dayEditRow === editTarget) dayEditRow = null;
+        await KE.localRemove(['keCacheToday', 'keCacheRecent']);
+        await refreshDayEntries();
+        await refreshStats();
+        await KE.reloadKimaiTabs(kimaiBase);
+      }).catch(() => {});
+    });
+    row.appendChild(info);
+    row.appendChild(edit);
+    return row;
+  }
+
+  async function fetchTodayEntries() {
+    const day = KE.todayKey();
+    const begin = day + 'T00:00:00';
+    const end = day + 'T23:59:59';
+    const all = [];
+    const seen = new Set();
+    const size = 500;
+    let page = 1;
+    while (true) {
+      const query = '?begin=' + encodeURIComponent(begin) +
+        '&end=' + encodeURIComponent(end) + '&size=' + size + '&page=' + page;
+      let payload;
+      try {
+        payload = await KE.apiGet('/api/timesheets' + query);
+      } catch (e) {
+        if (page > 1 && e && e.status === 404) break;
+        throw e;
+      }
+      const batch = KE.asArray(payload);
+      let added = 0;
+      batch.forEach((entry) => {
+        const key = entry && entry.id != null ? String(entry.id) : '';
+        if (key && seen.has(key)) return;
+        if (key) seen.add(key);
+        if (entry && KE.beginDayKey(entry.begin) === day) all.push(entry);
+        added++;
+      });
+      if (batch.length < size || !added) break;
+      page++;
+    }
+    try {
+      const active = KE.asArray(await KE.apiGet('/api/timesheets/active'));
+      active.forEach((entry) => {
+        const key = entry && entry.id != null ? String(entry.id) : '';
+        if (!entry || KE.beginDayKey(entry.begin) !== day || (key && seen.has(key))) return;
+        if (key) seen.add(key);
+        all.push(entry);
+      });
+    } catch (e) {}
+    return all.sort((a, b) => String(b.begin || '').localeCompare(String(a.begin || '')));
+  }
+
+  async function refreshDayEntries() {
+    if (!ui.dayList) return;
+    ui.dayList.replaceChildren();
+    ui.dayPagination.hidden = true;
+    const loading = document.createElement('div');
+    loading.className = 'ke-pop-loading';
+    loading.setAttribute('role', 'status');
+    loading.setAttribute('aria-live', 'polite');
+    const spinner = document.createElement('span');
+    spinner.className = 'ke-pop-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = KE.T.loading;
+    loading.appendChild(spinner);
+    loading.appendChild(label);
+    ui.dayList.appendChild(loading);
+    try {
+      dayEntries = await fetchTodayEntries();
+    } catch (e) {
+      ui.dayList.replaceChildren();
+      ui.dayPagination.hidden = true;
+      const error = document.createElement('div');
+      error.className = 'ke-pop-empty';
+      error.textContent = isAuthError(e) ? KE.T.authDenied : popError(e, KE.T.refreshFail);
+      ui.dayList.appendChild(error);
+      return false;
+    }
+    if (!dayEntries.length) {
+      ui.dayList.replaceChildren();
+      ui.dayPagination.hidden = true;
+      const empty = document.createElement('div');
+      empty.className = 'ke-pop-empty';
+      empty.textContent = KE.T.noToday;
+      ui.dayList.appendChild(empty);
+      return true;
+    }
+    renderDayPage();
+    return true;
+  }
+
+  async function showDayEntries() {
+    ui.homeView.hidden = true;
+    ui.dayView.hidden = false;
+    ui.foot.hidden = true;
+    dayPage = 0;
+    await refreshDayEntries();
+  }
+
+  function showHome() {
+    ui.dayView.hidden = true;
+    ui.homeView.hidden = false;
+    ui.foot.hidden = false;
   }
 
   async function refreshRecent(force, silent) {
@@ -872,9 +1091,13 @@
     ui = {
       loading: $('ke-pop-loading'),
       setup: $('ke-pop-setup'), setupMsg: $('ke-pop-setup-msg'), setupBtn: $('ke-pop-setup-btn'),
-      error: $('ke-pop-error'), errorMsg: $('ke-pop-error-msg'),
-      main: $('ke-pop-main'), active: $('ke-pop-active'), today: $('ke-pop-today'),
-      statsToday: $('ke-pop-stats-today'), statsWeek: $('ke-pop-stats-week'),
+       error: $('ke-pop-error'), errorMsg: $('ke-pop-error-msg'),
+       main: $('ke-pop-main'), active: $('ke-pop-active'), today: $('ke-pop-today'),
+       toast: $('ke-pop-toast'),
+       homeView: $('ke-pop-home-view'), dayView: $('ke-pop-day-view'), dayList: $('ke-pop-day-list'),
+       dayPagination: $('ke-pop-day-pagination'), dayPrev: $('ke-pop-day-prev'),
+       dayNext: $('ke-pop-day-next'), dayPageInfo: $('ke-pop-day-page-info'),
+       statsToday: $('ke-pop-stats-today'), statsWeek: $('ke-pop-stats-week'),
       newTimerToggle: $('ke-pop-new-toggle'), newTimerBody: $('ke-pop-new-body'),
       recent: $('ke-pop-recent'),
       todayToggle: $('ke-pop-today-toggle'), recentToggle: $('ke-pop-recent-toggle'),
@@ -895,11 +1118,29 @@
     $('ke-pop-label-activity').textContent = KE.T.activity;
     $('ke-pop-label-tags').textContent = KE.T.tags;
     $('ke-pop-settings').onclick = () => KE.openOptions();
-    $('ke-pop-focus').onclick = async () => {
+     $('ke-pop-focus').onclick = async () => {
       try {
         await openFocusWindow();
       } catch (e) {
         setStatus(KE.uiText('ui.popupOpenTrackerFailed'), 'err');
+      }
+    };
+    $('ke-pop-day-open').onclick = () => { showDayEntries().catch(() => {}); };
+    $('ke-pop-day-back').onclick = showHome;
+    ui.dayPrev.onclick = () => {
+      if (dayPage > 0) { dayPage--; renderDayPage(); }
+    };
+    ui.dayNext.onclick = () => {
+      if ((dayPage + 1) * DAY_PAGE_SIZE < dayEntries.length) { dayPage++; renderDayPage(); }
+    };
+    $('ke-pop-day-refresh').onclick = async () => {
+      const btn = $('ke-pop-day-refresh');
+      btn.disabled = true;
+      try {
+        const ok = await refreshDayEntries();
+        setStatus(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
+      } finally {
+        btn.disabled = false;
       }
     };
     ui.newTimerToggle.onclick = () => setNewTimerCollapsed(!ui.newTimerBody.hidden);
@@ -919,6 +1160,7 @@
     $('ke-pop-new-activity').replaceChildren();
     $('ke-pop-new-tags').replaceChildren();
     setStatus('', '');
+    ui.toast.addEventListener('click', () => showToast('', ''));
 
     try {
       const settings = await KE.getSettings();

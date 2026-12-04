@@ -67,9 +67,17 @@
     "message": "Início",
     "description": "Label for the start-time field."
   },
+  "end": {
+    "message": "Fim",
+    "description": "Label for the end-time field."
+  },
   "invalidBegin": {
     "message": "Horário de início inválido ou no futuro.",
     "description": "Error shown for an invalid or future start time."
+  },
+  "invalidTimeRange": {
+    "message": "O horário final deve ser posterior ao início e não pode estar no futuro.",
+    "description": "Error shown for an invalid timesheet time range."
   },
   "start": {
     "message": "Iniciar",
@@ -774,6 +782,38 @@
   "ui_popupTracker": {
     "message": "Acompanhar timer",
     "description": "Popup text (options/popup)."
+  },
+  "ui_todayEntries": {
+    "message": "Registros de hoje",
+    "description": "Button to open today's timesheet entries in the popup."
+  },
+  "ui_todayEntriesTitle": {
+    "message": "Registros de hoje",
+    "description": "Title of the popup view listing today's timesheet entries."
+  },
+  "ui_backToPopup": {
+    "message": "Voltar",
+    "description": "Button to return from the entry list to the popup home."
+  },
+  "ui_refreshTodayEntries": {
+    "message": "Atualizar registros de hoje",
+    "description": "Label of the refresh button in today's entries view."
+  },
+  "ui_pagination": {
+    "message": "Paginação",
+    "description": "Accessible label of the today's entries pagination controls."
+  },
+  "ui_previousPage": {
+    "message": "Página anterior",
+    "description": "Accessible label of the previous-page button."
+  },
+  "ui_nextPage": {
+    "message": "Próxima página",
+    "description": "Accessible label of the next-page button."
+  },
+  "ui_dayPageInfo": {
+    "message": "Página $PAGE$ de $PAGES$",
+    "description": "Current page and total pages in the today's entries list."
   },
   "ui_popupSetupNoBase": {
     "message": "Configure a URL do seu Kimai nas configurações para usar o popup.",
