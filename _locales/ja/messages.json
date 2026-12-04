@@ -784,7 +784,7 @@
     "description": "Popup text (options/popup)."
   },
   "ui_todayEntries": {
-    "message": "今日の記録",
+    "message": "記録",
     "description": "Button to open today's timesheet entries in the popup."
   },
   "ui_todayEntriesTitle": {
@@ -812,8 +812,36 @@
     "description": "Accessible label of the next-page button."
   },
   "ui_dayPageInfo": {
-    "message": "$PAGES$ ページ中 $PAGE$ ページ目",
-    "description": "Current page and total pages in the today's entries list."
+    "message": "$PAGE$ ページ目",
+    "description": "Current page in the timesheet entries list."
+  },
+  "ui_entriesPeriod": {
+    "message": "期間で記録を絞り込む",
+    "description": "Accessible label of the day/week/month period selector."
+  },
+  "ui_periodDay": {
+    "message": "今日",
+    "description": "Current-day option in the entries period selector."
+  },
+  "ui_periodWeek": {
+    "message": "今週",
+    "description": "Current-week option in the entries period selector."
+  },
+  "ui_periodMonth": {
+    "message": "今月",
+    "description": "Current-month option in the entries period selector."
+  },
+  "ui_weekEntriesTitle": {
+    "message": "今週の記録",
+    "description": "Title of the popup view listing this week's timesheet entries."
+  },
+  "ui_monthEntriesTitle": {
+    "message": "今月の記録",
+    "description": "Title of the popup view listing this month's timesheet entries."
+  },
+  "ui_noPeriodEntries": {
+    "message": "この期間の記録はありません。",
+    "description": "Empty state when there are no timesheet entries in the selected period."
   },
   "ui_popupSetupNoBase": {
     "message": "ポップアップを使うには、設定で Kimai の URL を入力してください。",

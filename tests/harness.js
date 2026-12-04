@@ -978,35 +978,100 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
       duration: 60,
     }));
   }
+  const otherPeriodDate = new Date();
+  otherPeriodDate.setDate(otherPeriodDate.getDate() + (((otherPeriodDate.getDay() + 6) % 7) === 0 ? 1 : -1));
+  const otherPeriodKey = KE.todayKey(otherPeriodDate);
+  const periodListEntries = dayListEntries.slice(0, 6).concat(dayListEntries.slice(6).map((entry, index) =>
+    Object.assign({}, entry, {
+      begin: otherPeriodKey + 'T07:' + String(index).padStart(2, '0') + ':00',
+      end: otherPeriodKey + 'T07:' + String(index + 1).padStart(2, '0') + ':00',
+    })));
   let dayListRequest = '';
+  const dayListRequests = [];
+  let delayNextApiPage = false;
+  let finishNextApiPage = null;
   KE.apiGet = async (path) => {
     if (path.startsWith('/api/timesheets?begin=')) {
       dayListRequest = path;
-      return dayListEntries;
+      dayListRequests.push(path);
+      const params = new URLSearchParams(path.slice(path.indexOf('?') + 1));
+      const page = Number(params.get('page')) || 1;
+      const size = Number(params.get('size')) || 10;
+      const isDay = params.get('begin') === dayKeyForPopup + 'T00:00:00' &&
+        params.get('end') === dayKeyForPopup + 'T23:59:59';
+      const entries = isDay ? dayListEntries : periodListEntries;
+      const result = entries.slice((page - 1) * size, page * size);
+      if (page === 2 && delayNextApiPage) {
+        return new Promise((resolve) => { finishNextApiPage = () => resolve(result); });
+      }
+      return result;
     }
-    if (path === '/api/timesheets/active') return [];
     return originalPopupApiGet(path);
   };
   popEls['ke-pop-day-open'].fire('click');
   await sleep(250);
   check('today entries open an internal popup page', popEls['ke-pop-home-view'].hidden &&
     popEls['ke-pop-day-view'].hidden === false, [popEls['ke-pop-home-view'].hidden, popEls['ke-pop-day-view'].hidden]);
-  check('today entries request a date range and page size', dayListRequest.includes('begin=') &&
-    dayListRequest.includes('end=') && dayListRequest.includes('size=500') && dayListRequest.includes('page=1'), dayListRequest);
+  check('today entries request only the first API page', dayListRequests.length === 1 &&
+    dayListRequest.includes('begin=') && dayListRequest.includes('end=') &&
+    dayListRequest.includes('size=10') && dayListRequest.includes('page=1'), dayListRequests);
+  const periodNow = new Date();
+  const weekStart = new Date(periodNow.getFullYear(), periodNow.getMonth(), periodNow.getDate());
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+  const monthStart = new Date(periodNow.getFullYear(), periodNow.getMonth(), 1);
+  const monthEnd = new Date(periodNow.getFullYear(), periodNow.getMonth() + 1, 0);
+  popEls['ke-pop-day-period'].value = 'week';
+  popEls['ke-pop-day-period'].fire('change');
+  await sleep(250);
+  check('week filter requests this Monday through Sunday',
+    decodeURIComponent(dayListRequest).includes('begin=' + KE.todayKey(weekStart) + 'T00:00:00') &&
+    decodeURIComponent(dayListRequest).includes('end=' + KE.todayKey(weekEnd) + 'T23:59:59') &&
+    popEls['ke-pop-day-title'].textContent === KE.uiText('ui.weekEntriesTitle'), dayListRequest);
+  check('week results have a heading for each day',
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-day-heading').length === 2 &&
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-day-heading').every((heading) => !!heading.textContent));
+  popEls['ke-pop-day-period'].value = 'month';
+  popEls['ke-pop-day-period'].fire('change');
+  await sleep(250);
+  check('month filter requests the first through last day',
+    decodeURIComponent(dayListRequest).includes('begin=' + KE.todayKey(monthStart) + 'T00:00:00') &&
+    decodeURIComponent(dayListRequest).includes('end=' + KE.todayKey(monthEnd) + 'T23:59:59') &&
+    popEls['ke-pop-day-title'].textContent === KE.uiText('ui.monthEntriesTitle'), dayListRequest);
+  popEls['ke-pop-day-period'].value = 'day';
+  popEls['ke-pop-day-period'].fire('change');
+  await sleep(250);
   let dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
   check('today entries show a page with edit actions', !!dayRow &&
     findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 10 &&
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-day-heading').length === 1 &&
     findAll(dayRow, 'ke-pop-btn-edit').length === 1 &&
     findAll(dayRow, 'ke-pop-timer-title')[0].textContent.includes('Consequuntur dolor'));
+  const expectedDayHeading = new Date(dayKeyForPopup + 'T12:00:00').toLocaleDateString(KE.uiLocale, {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+  }) + ' - ' + new Date(dayKeyForPopup + 'T12:00:00').toLocaleDateString(KE.uiLocale, { weekday: 'long' });
+  check('day headings follow selected locale date and weekday order',
+    findAll(popEls['ke-pop-day-list'], 'ke-pop-day-heading')[0].textContent === expectedDayHeading);
   check('today entries pagination shows current page', popEls['ke-pop-day-pagination'].hidden === false &&
-    popEls['ke-pop-day-page-info'].textContent === 'Página 1 de 2');
+    popEls['ke-pop-day-page-info'].textContent === 'Página 1');
+  popEls['ke-pop-main'].getBoundingClientRect = () => ({ height: 480 });
+  delayNextApiPage = true;
   popEls['ke-pop-day-next'].fire('click');
+  await sleep(20);
+  check('popup height stays fixed during page loading', popEls['ke-pop-main'].style.minHeight === '480px');
+  finishNextApiPage();
+  delayNextApiPage = false;
+  await sleep(250);
+  check('popup height is released after page content loads', popEls['ke-pop-main'].style.minHeight === '');
   check('today entries pagination moves forward', findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 1 &&
-    popEls['ke-pop-day-page-info'].textContent === 'Página 2 de 2' &&
-    popEls['ke-pop-day-next'].disabled);
+    popEls['ke-pop-day-page-info'].textContent === 'Página 2' &&
+    popEls['ke-pop-day-next'].disabled &&
+    decodeURIComponent(dayListRequests[dayListRequests.length - 1]).includes('page=2'));
   popEls['ke-pop-day-prev'].fire('click');
+  await sleep(50);
   check('today entries pagination returns to first page', findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 10 &&
-    popEls['ke-pop-day-page-info'].textContent === 'Página 1 de 2');
+    popEls['ke-pop-day-page-info'].textContent === 'Página 1');
   dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
   findAll(dayRow, 'ke-pop-btn-edit')[0].fire('click');
   await sleep(300);
@@ -1147,10 +1212,12 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     /position:\s*sticky/.test(popupFootCss[1]) && /bottom:\s*0/.test(popupFootCss[1]) &&
     /background:\s*var\(--ke-bg\)/.test(popupFootCss[1]));
   const dayToolbarCss = popCss.match(/\.ke-pop-day-toolbar\s*\{([^}]*)\}/);
+  const dayPeriodCss = popCss.match(/\.ke-pop-period-select\s*\{([^}]*)\}/);
   const dayPaginationCss = popCss.match(/\.ke-pop-pagination\s*\{([^}]*)\}/);
   check('today entries toolbar stays below the popup header',
     /ke-pop-day-toolbar/.test(popHtmlForIcons) && !!dayToolbarCss &&
     /position:\s*sticky/.test(dayToolbarCss[1]) && /top:\s*46px/.test(dayToolbarCss[1]) &&
+    /gap:\s*10px/.test(dayToolbarCss[1]) && !!dayPeriodCss && /flex:\s*0 1 132px/.test(dayPeriodCss[1]) &&
     /background:\s*var\(--ke-bg\)/.test(dayToolbarCss[1]));
   check('today entries pagination stays at the popup bottom', !!dayPaginationCss &&
     /position:\s*sticky/.test(dayPaginationCss[1]) && /bottom:\s*0/.test(dayPaginationCss[1]) &&
@@ -1782,8 +1849,10 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     optHtml.includes('<option value="ja" lang="ja">日本語</option>') &&
     !/option[^>]*data-ke-i18n="ui\.language(?:Portuguese|English|French|Romanian)"/.test(optHtml));
   check('popup icon buttons have translatable aria-label',
-    ['ke-pop-open', 'ke-pop-settings', 'ke-pop-refresh-catalog', 'ke-pop-refresh-today', 'ke-pop-refresh-recent']
+    ['ke-pop-open', 'ke-pop-settings', 'ke-pop-day-open', 'ke-pop-refresh-catalog', 'ke-pop-refresh-today', 'ke-pop-refresh-recent']
       .every((id) => new RegExp('id="' + id + '"[^>]*data-ke-i18n-aria-label').test(popHtmlForIcons)));
+  check('entries button label is concise in Portuguese',
+    tableFor('pt_BR').ui_todayEntries.message === 'Registros');
   mIn.value = '';
   mIn.fire('keydown', { key: 'Backspace' });
   check('backspace removes last', mc.getValues().length === 0 && mc.root.querySelectorAll('.ke-chip').length === 0);

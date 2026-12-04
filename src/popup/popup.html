@@ -135,6 +135,11 @@
     <section id="ke-pop-day-view" class="ke-pop-sec" hidden>
       <div class="ke-pop-sec-head ke-pop-day-toolbar">
         <h2><button id="ke-pop-day-back" class="ke-pop-section-toggle" type="button">← <span data-ke-i18n="ui.backToPopup">Voltar</span></button></h2>
+        <select id="ke-pop-day-period" class="ke-pop-period-select" aria-label="Filtrar período" data-ke-i18n-aria-label="ui.entriesPeriod">
+          <option value="day" data-ke-i18n="ui.periodDay">Hoje</option>
+          <option value="week" data-ke-i18n="ui.periodWeek">Esta semana</option>
+          <option value="month" data-ke-i18n="ui.periodMonth">Este mês</option>
+        </select>
         <button id="ke-pop-day-refresh" class="ke-pop-refresh" type="button" title="Atualizar registros" aria-label="Atualizar registros" data-ke-i18n-title="ui.refreshTodayEntries" data-ke-i18n-aria-label="ui.refreshTodayEntries">⟳</button>
       </div>
       <h2 id="ke-pop-day-title" data-ke-i18n="ui.todayEntriesTitle">Registros de hoje</h2>

@@ -784,7 +784,7 @@
     "description": "Popup text (options/popup)."
   },
   "ui_todayEntries": {
-    "message": "Înregistrările de azi",
+    "message": "Înregistrări",
     "description": "Button to open today's timesheet entries in the popup."
   },
   "ui_todayEntriesTitle": {
@@ -812,8 +812,36 @@
     "description": "Accessible label of the next-page button."
   },
   "ui_dayPageInfo": {
-    "message": "Pagina $PAGE$ din $PAGES$",
-    "description": "Current page and total pages in the today's entries list."
+    "message": "Pagina $PAGE$",
+    "description": "Current page in the timesheet entries list."
+  },
+  "ui_entriesPeriod": {
+    "message": "Filtrează înregistrările după perioadă",
+    "description": "Accessible label of the day/week/month period selector."
+  },
+  "ui_periodDay": {
+    "message": "Astăzi",
+    "description": "Current-day option in the entries period selector."
+  },
+  "ui_periodWeek": {
+    "message": "Săptămâna aceasta",
+    "description": "Current-week option in the entries period selector."
+  },
+  "ui_periodMonth": {
+    "message": "Luna aceasta",
+    "description": "Current-month option in the entries period selector."
+  },
+  "ui_weekEntriesTitle": {
+    "message": "Înregistrările din această săptămână",
+    "description": "Title of the popup view listing this week's timesheet entries."
+  },
+  "ui_monthEntriesTitle": {
+    "message": "Înregistrările din această lună",
+    "description": "Title of the popup view listing this month's timesheet entries."
+  },
+  "ui_noPeriodEntries": {
+    "message": "Nu există înregistrări în această perioadă.",
+    "description": "Empty state when there are no timesheet entries in the selected period."
   },
   "ui_popupSetupNoBase": {
     "message": "Setează URL-ul Kimai în setări pentru a folosi popup-ul.",

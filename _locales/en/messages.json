@@ -784,7 +784,7 @@
     "description": "Popup text (options/popup)."
   },
   "ui_todayEntries": {
-    "message": "Today's entries",
+    "message": "Entries",
     "description": "Button to open today's timesheet entries in the popup."
   },
   "ui_todayEntriesTitle": {
@@ -812,8 +812,36 @@
     "description": "Accessible label of the next-page button."
   },
   "ui_dayPageInfo": {
-    "message": "Page $PAGE$ of $PAGES$",
-    "description": "Current page and total pages in the today's entries list."
+    "message": "Page $PAGE$",
+    "description": "Current page in the timesheet entries list."
+  },
+  "ui_entriesPeriod": {
+    "message": "Filter entries by period",
+    "description": "Accessible label of the day/week/month period selector."
+  },
+  "ui_periodDay": {
+    "message": "Today",
+    "description": "Current-day option in the entries period selector."
+  },
+  "ui_periodWeek": {
+    "message": "This week",
+    "description": "Current-week option in the entries period selector."
+  },
+  "ui_periodMonth": {
+    "message": "This month",
+    "description": "Current-month option in the entries period selector."
+  },
+  "ui_weekEntriesTitle": {
+    "message": "This week's entries",
+    "description": "Title of the popup view listing this week's timesheet entries."
+  },
+  "ui_monthEntriesTitle": {
+    "message": "This month's entries",
+    "description": "Title of the popup view listing this month's timesheet entries."
+  },
+  "ui_noPeriodEntries": {
+    "message": "No entries in this period.",
+    "description": "Empty state when there are no timesheet entries in the selected period."
   },
   "ui_popupSetupNoBase": {
     "message": "Set your Kimai URL in settings to use the popup.",

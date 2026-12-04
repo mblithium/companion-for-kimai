@@ -123,15 +123,42 @@ body {
 }
 .ke-pop-day-row { align-items: center; }
 .ke-pop-day-row .ke-pop-timer-sub { overflow-wrap: anywhere; }
+.ke-pop-day-heading {
+  margin: 12px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ke-border);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+  opacity: 0.8;
+}
+#ke-pop-day-list > .ke-pop-day-heading:first-child { margin-top: 0; }
 .ke-pop-day-toolbar {
   position: sticky;
   top: 46px;
   z-index: 9;
+  gap: 10px;
   margin: -12px -14px 8px;
   padding: 8px 14px 6px;
   background: var(--ke-bg);
   border-bottom: 1px solid var(--ke-border);
 }
+.ke-pop-day-toolbar > h2,
+.ke-pop-day-toolbar > .ke-pop-refresh { flex: none; }
+.ke-pop-period-select {
+  min-width: 0;
+  max-width: 132px;
+  flex: 0 1 132px;
+  height: 30px;
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 1px solid var(--ke-border);
+  border-radius: 6px;
+  background: var(--ke-input-bg);
+  color: var(--ke-text);
+  font: inherit;
+}
+.ke-pop-day-toolbar h2 { margin: 0; }
 .ke-pop-pagination {
   position: sticky;
   bottom: 0;

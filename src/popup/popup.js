@@ -8,6 +8,25 @@
   let tickToday = null;
   let statsTick = null;
   let toastTimer = null;
+  let popupMainHeightHeld = false;
+  let popupMainPreviousMinHeight = '';
+
+  function holdPopupHeight() {
+    if (popupMainHeightHeld || !ui.main || ui.main.hidden ||
+        typeof ui.main.getBoundingClientRect !== 'function') return;
+    const height = Math.ceil(ui.main.getBoundingClientRect().height || 0);
+    if (!height) return;
+    popupMainPreviousMinHeight = ui.main.style.minHeight || '';
+    ui.main.style.minHeight = height + 'px';
+    popupMainHeightHeld = true;
+  }
+
+  function releasePopupHeight() {
+    if (!popupMainHeightHeld || !ui.main) return;
+    ui.main.style.minHeight = popupMainPreviousMinHeight;
+    popupMainPreviousMinHeight = '';
+    popupMainHeightHeld = false;
+  }
 
   function setStatus(msg, kind) {
     ui.status.textContent = msg || '';
@@ -535,24 +554,69 @@
   let dayEntries = [];
   let dayPage = 0;
   let dayEditRow = null;
+  let dayHasNext = false;
+  let dayPageLoading = false;
+  let dayFetchSequence = 0;
+  const dayPageCache = new Map();
+  let dayPeriod = 'day';
   const DAY_PAGE_SIZE = 10;
+
+  function currentPeriodRange(period) {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let end = new Date(start);
+    if (period === 'week') {
+      start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+      end = new Date(start);
+      end.setDate(end.getDate() + 6);
+    } else if (period === 'month') {
+      start.setDate(1);
+      end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    }
+    return { begin: KE.todayKey(start), end: KE.todayKey(end) };
+  }
+
+  function updateDayTitle() {
+    const key = dayPeriod === 'week' ? 'ui.weekEntriesTitle'
+      : dayPeriod === 'month' ? 'ui.monthEntriesTitle' : 'ui.todayEntriesTitle';
+    ui.dayTitle.textContent = KE.uiText(key);
+  }
+
+  function formatDayHeading(dayKey) {
+    const date = new Date(String(dayKey || '') + 'T12:00:00');
+    if (Number.isNaN(date.getTime())) return String(dayKey || '');
+    const locale = KE.uiLocale || undefined;
+    const dateLabel = date.toLocaleDateString(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    const weekday = date.toLocaleDateString(locale, {
+      weekday: 'long',
+    });
+    return dateLabel + ' - ' + weekday;
+  }
 
   function renderDayPage() {
     dayEditRow = null;
-    const pageCount = Math.max(1, Math.ceil(dayEntries.length / DAY_PAGE_SIZE));
-    dayPage = Math.min(Math.max(0, dayPage), pageCount - 1);
+    dayPage = Math.max(0, dayPage);
     ui.dayList.replaceChildren();
-    const start = dayPage * DAY_PAGE_SIZE;
-    dayEntries.slice(start, start + DAY_PAGE_SIZE).forEach((entry) => {
+    let lastDay = '';
+    dayEntries.forEach((entry) => {
+      const entryDay = KE.beginDayKey(entry.begin);
+      if (entryDay !== lastDay) {
+        const heading = document.createElement('h3');
+        heading.className = 'ke-pop-day-heading';
+        heading.textContent = formatDayHeading(entryDay);
+        ui.dayList.appendChild(heading);
+        lastDay = entryDay;
+      }
       ui.dayList.appendChild(renderDayEntry(entry));
     });
-    ui.dayPagination.hidden = pageCount <= 1;
+    ui.dayPagination.hidden = dayPage === 0 && !dayHasNext;
     ui.dayPrev.disabled = dayPage <= 0;
-    ui.dayNext.disabled = dayPage >= pageCount - 1;
-    ui.dayPageInfo.textContent = KE.uiText('ui.dayPageInfo', {
-      page: dayPage + 1,
-      pages: pageCount,
-    });
+    ui.dayNext.disabled = !dayHasNext || dayPageLoading;
+    ui.dayPageInfo.textContent = KE.uiText('ui.dayPageInfo', { page: dayPage + 1 });
   }
 
   function renderDayEntry(t) {
@@ -573,7 +637,9 @@
     const duration = t.end
       ? KE.formatDuration(t.duration)
       : KE.elapsedSince(t.begin);
-    sub.textContent = begin + '–' + end + ' · ' + duration +
+    const datePrefix = dayPeriod === 'day' ? '' :
+      new Date(t.begin).toLocaleDateString(KE.uiLocale || undefined, { day: '2-digit', month: '2-digit' }) + ' ';
+    sub.textContent = datePrefix + begin + '–' + end + ' · ' + duration +
       (t.description ? ' — ' + t.description : '');
     info.appendChild(title);
     info.appendChild(sub);
@@ -597,8 +663,9 @@
         renderDayPage();
       }, async () => {
         if (dayEditRow === editTarget) dayEditRow = null;
+        dayPageCache.clear();
         await KE.localRemove(['keCacheToday', 'keCacheRecent']);
-        await refreshDayEntries();
+        await refreshDayEntries(true);
         await refreshStats();
         await KE.reloadKimaiTabs(kimaiBase);
       }).catch(() => {});
@@ -608,52 +675,37 @@
     return row;
   }
 
-  async function fetchTodayEntries() {
-    const day = KE.todayKey();
-    const begin = day + 'T00:00:00';
-    const end = day + 'T23:59:59';
-    const all = [];
-    const seen = new Set();
-    const size = 500;
-    let page = 1;
-    while (true) {
-      const query = '?begin=' + encodeURIComponent(begin) +
-        '&end=' + encodeURIComponent(end) + '&size=' + size + '&page=' + page;
-      let payload;
-      try {
-        payload = await KE.apiGet('/api/timesheets' + query);
-      } catch (e) {
-        if (page > 1 && e && e.status === 404) break;
-        throw e;
-      }
-      const batch = KE.asArray(payload);
-      let added = 0;
-      batch.forEach((entry) => {
-        const key = entry && entry.id != null ? String(entry.id) : '';
-        if (key && seen.has(key)) return;
-        if (key) seen.add(key);
-        if (entry && KE.beginDayKey(entry.begin) === day) all.push(entry);
-        added++;
-      });
-      if (batch.length < size || !added) break;
-      page++;
-    }
+  async function fetchPeriodPage(range, page) {
+    const begin = range.begin + 'T00:00:00';
+    const end = range.end + 'T23:59:59';
+    const query = '?begin=' + encodeURIComponent(begin) +
+      '&end=' + encodeURIComponent(end) + '&size=' + DAY_PAGE_SIZE + '&page=' + page;
+    let payload;
     try {
-      const active = KE.asArray(await KE.apiGet('/api/timesheets/active'));
-      active.forEach((entry) => {
-        const key = entry && entry.id != null ? String(entry.id) : '';
-        if (!entry || KE.beginDayKey(entry.begin) !== day || (key && seen.has(key))) return;
-        if (key) seen.add(key);
-        all.push(entry);
-      });
-    } catch (e) {}
-    return all.sort((a, b) => String(b.begin || '').localeCompare(String(a.begin || '')));
+      payload = await KE.apiGet('/api/timesheets' + query);
+    } catch (e) {
+      if (page > 1 && e && e.status === 404) return null;
+      throw e;
+    }
+    const batch = KE.asArray(payload);
+    const entries = batch.filter((entry) => {
+      const entryDay = entry && KE.beginDayKey(entry.begin);
+      return entryDay && entryDay >= range.begin && entryDay <= range.end;
+    }).sort((a, b) => String(b.begin || '').localeCompare(String(a.begin || '')));
+    return { entries, hasNext: batch.length === DAY_PAGE_SIZE };
   }
 
-  async function refreshDayEntries() {
+  async function refreshDayEntries(force) {
     if (!ui.dayList) return;
+    const sequence = ++dayFetchSequence;
+    const requestedPage = dayPage + 1;
+    const range = currentPeriodRange(dayPeriod);
+    const cacheKey = range.begin + '|' + range.end + '|' + requestedPage;
+    if (force) dayPageCache.delete(cacheKey);
+    holdPopupHeight();
     ui.dayList.replaceChildren();
     ui.dayPagination.hidden = true;
+    dayPageLoading = true;
     const loading = document.createElement('div');
     loading.className = 'ke-pop-loading';
     loading.setAttribute('role', 'status');
@@ -667,38 +719,78 @@
     loading.appendChild(label);
     ui.dayList.appendChild(loading);
     try {
-      dayEntries = await fetchTodayEntries();
+      let result = dayPageCache.get(cacheKey);
+      if (!result || (!result.entries.length && requestedPage > 1)) {
+        result = await fetchPeriodPage(range, requestedPage);
+        if (result) dayPageCache.set(cacheKey, result);
+      }
+      if (sequence !== dayFetchSequence) return false;
+      if (!result) {
+        dayPage = Math.max(0, dayPage - 1);
+        dayHasNext = false;
+        dayPageLoading = false;
+        renderDayPage();
+        releasePopupHeight();
+        return true;
+      }
+      dayEntries = result.entries;
+      dayHasNext = result.hasNext;
     } catch (e) {
+      if (sequence !== dayFetchSequence) return false;
+      dayPageLoading = false;
+      const message = isAuthError(e) ? KE.T.authDenied : popError(e, KE.T.refreshFail);
+      if (requestedPage > 1) {
+        dayPage = Math.max(0, dayPage - 1);
+        dayHasNext = true;
+        renderDayPage();
+        setStatus(message, 'err');
+        releasePopupHeight();
+        return false;
+      }
       ui.dayList.replaceChildren();
       ui.dayPagination.hidden = true;
       const error = document.createElement('div');
       error.className = 'ke-pop-empty';
-      error.textContent = isAuthError(e) ? KE.T.authDenied : popError(e, KE.T.refreshFail);
+      error.textContent = message;
       ui.dayList.appendChild(error);
+      releasePopupHeight();
       return false;
     }
+    if (sequence !== dayFetchSequence) return false;
+    dayPageLoading = false;
     if (!dayEntries.length) {
       ui.dayList.replaceChildren();
       ui.dayPagination.hidden = true;
       const empty = document.createElement('div');
       empty.className = 'ke-pop-empty';
-      empty.textContent = KE.T.noToday;
+      empty.textContent = KE.uiText('ui.noPeriodEntries');
       ui.dayList.appendChild(empty);
+      releasePopupHeight();
       return true;
     }
     renderDayPage();
+    releasePopupHeight();
     return true;
   }
 
   async function showDayEntries() {
+    holdPopupHeight();
     ui.homeView.hidden = true;
     ui.dayView.hidden = false;
     ui.foot.hidden = true;
+    dayPeriod = 'day';
+    ui.dayPeriod.value = dayPeriod;
+    updateDayTitle();
     dayPage = 0;
+    dayHasNext = false;
+    dayPageCache.clear();
     await refreshDayEntries();
   }
 
   function showHome() {
+    dayFetchSequence++;
+    dayPageLoading = false;
+    releasePopupHeight();
     ui.dayView.hidden = true;
     ui.homeView.hidden = false;
     ui.foot.hidden = false;
@@ -1095,6 +1187,7 @@
        main: $('ke-pop-main'), active: $('ke-pop-active'), today: $('ke-pop-today'),
        toast: $('ke-pop-toast'),
        homeView: $('ke-pop-home-view'), dayView: $('ke-pop-day-view'), dayList: $('ke-pop-day-list'),
+       dayTitle: $('ke-pop-day-title'), dayPeriod: $('ke-pop-day-period'),
        dayPagination: $('ke-pop-day-pagination'), dayPrev: $('ke-pop-day-prev'),
        dayNext: $('ke-pop-day-next'), dayPageInfo: $('ke-pop-day-page-info'),
        statsToday: $('ke-pop-stats-today'), statsWeek: $('ke-pop-stats-week'),
@@ -1127,17 +1220,32 @@
     };
     $('ke-pop-day-open').onclick = () => { showDayEntries().catch(() => {}); };
     $('ke-pop-day-back').onclick = showHome;
+    ui.dayPeriod.addEventListener('change', () => {
+      dayPeriod = ['week', 'month'].includes(ui.dayPeriod.value) ? ui.dayPeriod.value : 'day';
+      ui.dayPeriod.value = dayPeriod;
+      dayPage = 0;
+      dayHasNext = false;
+      updateDayTitle();
+      refreshDayEntries().catch(() => {});
+    });
     ui.dayPrev.onclick = () => {
-      if (dayPage > 0) { dayPage--; renderDayPage(); }
+      if (dayPage > 0 && !dayPageLoading) {
+        dayPage--;
+        refreshDayEntries().catch(() => {});
+      }
     };
     ui.dayNext.onclick = () => {
-      if ((dayPage + 1) * DAY_PAGE_SIZE < dayEntries.length) { dayPage++; renderDayPage(); }
+      if (dayHasNext && !dayPageLoading) {
+        dayPage++;
+        refreshDayEntries().catch(() => {});
+      }
     };
     $('ke-pop-day-refresh').onclick = async () => {
       const btn = $('ke-pop-day-refresh');
       btn.disabled = true;
       try {
-        const ok = await refreshDayEntries();
+        dayPageCache.clear();
+        const ok = await refreshDayEntries(true);
         setStatus(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
       } finally {
         btn.disabled = false;
