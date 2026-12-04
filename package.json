@@ -20,6 +20,7 @@
     "manifest:firefox": "node scripts/select-manifest.js firefox",
     "manifest:sync": "node scripts/sync-manifests.js",
     "build": "npm run check && npm test && node scripts/build-zip.js --target all --clean",
+    "build:ci": "npm run check && node scripts/build-zip.js --target all --clean",
     "build:chrome": "node scripts/build-zip.js --target chrome --clean",
     "build:firefox": "node scripts/build-zip.js --target firefox --clean"
   },

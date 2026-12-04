@@ -54,6 +54,7 @@ Qualquer bug ou sugestão de melhoria, nos avise.
 
 ```bash
 npm run build            # checks + tests + Chrome/Firefox ZIPs in dist/
+npm run build:ci         # checks + ZIPs, sem testes funcionais (CI)
 npm run build:chrome     # Chrome ZIP only (without checks)
 npm run build:firefox    # Firefox ZIP only (without checks)
 npm run manifest:chrome  # select the Chrome manifest for development
@@ -108,6 +109,7 @@ Sem build: edite `src/*` e recarregue a extensão. Convenções em
 npm test          # functional tests
 npm run check     # syntax, page integration, and contrast checks
 npm run build     # checks + tests + production ZIPs in dist/
+npm run build:ci  # checks + production ZIPs, sem testes funcionais
 ```
 
 ## CI
@@ -116,7 +118,9 @@ O GitHub Actions executa o build das variantes Chrome e Firefox em push para
 `main`, pull requests e tags `v*`. As duas zips ficam disponíveis como artifact
 por 30 dias; o resumo da execução inclui a seção da versão correspondente em
 `CHANGELOG.md`. Ao enviar uma tag `v*` igual à versão de `package.json`, cria
-também um GitHub Release com os dois ZIPs anexados e as notas do changelog.
+também um GitHub Release com os dois ZIPs anexados e as notas do changelog. Os
+testes funcionais rodam localmente com `npm test`; no CI são executados
+`npm run check` e o empacotamento via `npm run build:ci`.
 
 ## Licença
 

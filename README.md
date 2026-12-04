@@ -65,6 +65,7 @@ For any bug or improvement suggestion, let us know.
 
 ```bash
 npm run build            # checks, tests, and Chrome/Firefox ZIPs in dist/
+npm run build:ci         # checks and ZIPs without functional tests (CI)
 npm run build:chrome     # Chrome ZIP only (without checks)
 npm run build:firefox    # Firefox ZIP only (without checks)
 npm run manifest:chrome  # select the Chrome manifest for development
@@ -124,6 +125,7 @@ in `CHANGELOG.md`.
 npm test          # functional tests
 npm run check     # syntax, page integration, and contrast checks
 npm run build     # checks, tests, and production ZIPs in dist/
+npm run build:ci  # checks and production ZIPs, without functional tests
 ```
 
 ## CI
@@ -132,7 +134,9 @@ GitHub Actions builds Chrome and Firefox on pushes to `main`, pull requests,
 and `v*` tags. Both ZIPs are uploaded as workflow artifacts for 30 days, and
 the run summary includes the matching version's `CHANGELOG.md` section. A `v*`
 tag must match the version in `package.json`; matching tags also create a GitHub
-Release with both ZIPs attached and the changelog notes.
+Release with both ZIPs attached and the changelog notes. Functional tests run
+locally with `npm test`; CI runs `npm run check` and builds packages with
+`npm run build:ci`.
 
 ## License
 

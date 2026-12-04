@@ -28,7 +28,7 @@ jobs:
           node-version: 24
 
       - name: Validate and build both packages
-        run: npm run build
+        run: npm run build:ci
 
       - name: Add version changes to workflow summary
         run: node scripts/release-notes.js >> "$GITHUB_STEP_SUMMARY"

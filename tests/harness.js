@@ -1093,8 +1093,11 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     dayTimeInputs[0].value === '09:00' && dayTimeInputs[1].value === '10:00', dayTimeInputs.map((n) => n.value));
   patchedTimers.length = 0;
   dayTimeInputs[1].value = '10:30';
+  const actualDateNow = Date.now;
+  Date.now = () => new Date(dayKeyForPopup + 'T12:00:00').getTime();
   findAll(dayEditForm, 'ke-pop-edit-save')[0].fire('click');
   await sleep(350);
+  Date.now = actualDateNow;
   check('completed entry saves the changed end time', patchedTimers.length === 1 &&
     patchedTimers[0].id === '8801' && patchedTimers[0].body.end === dayKeyForPopup + 'T10:30:00', patchedTimers);
   check('edit confirmation is a dismissing toast instead of sticky status',

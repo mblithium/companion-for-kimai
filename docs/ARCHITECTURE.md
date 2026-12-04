@@ -120,6 +120,7 @@ and options pages is defined by their loaded scripts.
   `package.json` is the source of truth; `npm run manifest:sync` propagates
   these fields to both variants and the root `manifest.json`. Use
   `--set-version X.Y.Z` to bump the version directly.
-- `npm run build` runs checks, tests, and builds both ZIPs. `build:chrome` and
-  `build:firefox` build only the selected variant (without the full check/test
-  gates).
+- `npm run build` runs checks, functional tests, and builds both ZIPs.
+  `npm run build:ci` runs checks and packaging without the functional test
+  suite; `build:chrome` and `build:firefox` build only the selected variant
+  (without the full check/test gates).
