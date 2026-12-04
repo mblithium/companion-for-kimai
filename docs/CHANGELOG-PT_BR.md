@@ -4,6 +4,16 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [0.27.0] — 2026-12-03
+### Added
+- Página de registros no popup com filtros por dia, semana atual e mês atual,
+  paginação sob demanda e títulos para cada dia.
+- Edição individual de registros, incluindo projeto, atividade, descrição,
+  tags e horários de início e fim.
+### Changed
+- O popup mantém o tamanho durante o carregamento da página solicitada; a
+  confirmação de edição agora aparece em um aviso temporário.
+
 ## [0.26.1] — 2026-11-26
 ### Added
 - Tradução da interface para japonês, com detecção automática e opção de

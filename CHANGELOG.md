@@ -4,6 +4,16 @@ English version. [Leia em português](docs/CHANGELOG-PT_BR.md).
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.27.0] — 2026-12-03
+### Added
+- A popup entries view with day, current-week and current-month filters,
+  on-demand pagination and day headings.
+- Inline editing of entries, including project, activity, description, tags,
+  and start/end times.
+### Changed
+- Entry loading preserves the popup size until the requested page is ready;
+  edit confirmations now use a short-lived toast.
+
 ## [0.26.1] — 2026-11-26
 ### Added
 - Japanese interface localization with automatic detection and a language
