@@ -287,6 +287,22 @@
     "message": "Editează cronometrul",
     "description": "Accessible label of the edit button."
   },
+  "deleteEntry": {
+    "message": "Șterge înregistrarea",
+    "description": "Accessible label of a time-entry delete button."
+  },
+  "confirmDeleteEntry": {
+    "message": "Ștergi această înregistrare? Acțiunea nu poate fi anulată.",
+    "description": "Confirmation prompt before deleting a time entry."
+  },
+  "deleteEntryOk": {
+    "message": "Înregistrare ștearsă.",
+    "description": "Toast after deleting a time entry."
+  },
+  "deleteEntryFail": {
+    "message": "Înregistrarea nu a putut fi ștearsă.",
+    "description": "Error when deleting a time entry fails."
+  },
   "save": {
     "message": "Salvează",
     "description": "Label of the save button."

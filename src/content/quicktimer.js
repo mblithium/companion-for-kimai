@@ -129,12 +129,15 @@
       const actText = KE.describeActivityRef(t.activity);
       const title = KE.el('div', 'ke-active-title', projText + (actText ? ' · ' + actText : ''));
       const sub = KE.el('div', 'ke-active-sub');
+      const timing = KE.el('div', 'ke-active-timing');
+      timing.appendChild(KE.el('span', 'ke-active-start', KE.T.begin + ': ' + KE.timeValue(t.begin)));
+      timing.appendChild(document.createTextNode(' · '));
       const dur = KE.el('span', 'ke-active-dur');
       dur.dataset.begin = t.begin;
       dur.textContent = KE.elapsedSince(t.begin);
-      sub.appendChild(dur);
-      if (t.description) sub.appendChild(KE.el('span', 'ke-active-desc', ' — ' + t.description));
-      else sub.appendChild(KE.el('span', 'ke-active-desc', ' — ' + KE.T.activeNow));
+      timing.appendChild(dur);
+      sub.appendChild(timing);
+      sub.appendChild(KE.el('div', 'ke-active-desc', t.description || KE.T.activeNow));
       info.appendChild(title);
       info.appendChild(sub);
       const btn = KE.el('button', 'ke-btn ke-btn-stop', '■');

@@ -287,6 +287,22 @@
     "message": "タイマーを編集",
     "description": "Accessible label of the edit button."
   },
+  "deleteEntry": {
+    "message": "記録を削除",
+    "description": "Accessible label of a time-entry delete button."
+  },
+  "confirmDeleteEntry": {
+    "message": "この記録を削除しますか？この操作は取り消せません。",
+    "description": "Confirmation prompt before deleting a time entry."
+  },
+  "deleteEntryOk": {
+    "message": "記録を削除しました。",
+    "description": "Toast after deleting a time entry."
+  },
+  "deleteEntryFail": {
+    "message": "記録を削除できませんでした。",
+    "description": "Error when deleting a time entry fails."
+  },
   "save": {
     "message": "保存",
     "description": "Label of the save button."

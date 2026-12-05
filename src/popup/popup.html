@@ -154,6 +154,18 @@
     <div id="ke-pop-status" class="ke-pop-status" role="status"></div>
     <footer class="ke-pop-foot" id="ke-pop-foot"></footer>
   </main>
+  <div id="ke-pop-confirm" class="ke-pop-confirm" hidden>
+    <div id="ke-pop-confirm-backdrop" class="ke-pop-confirm-backdrop"></div>
+    <section class="ke-pop-confirm-dialog" role="alertdialog" aria-modal="true"
+      aria-labelledby="ke-pop-confirm-title" aria-describedby="ke-pop-confirm-message">
+      <h2 id="ke-pop-confirm-title"></h2>
+      <p id="ke-pop-confirm-message"></p>
+      <div class="ke-pop-confirm-actions">
+        <button id="ke-pop-confirm-cancel" class="ke-pop-confirm-cancel" type="button">Cancelar</button>
+        <button id="ke-pop-confirm-accept" class="ke-pop-btn ke-pop-confirm-accept" type="button">Apagar registro</button>
+      </div>
+    </section>
+  </div>
   <div id="ke-pop-toast" class="ke-pop-toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

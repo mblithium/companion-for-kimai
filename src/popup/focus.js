@@ -14,6 +14,7 @@
     status: $('ke-focus-status'),
     row: $('ke-focus-row'),
     task: $('ke-focus-task'),
+    start: $('ke-focus-start'),
     meta: $('ke-focus-meta'),
     duration: $('ke-focus-duration'),
     action: $('ke-focus-action'),
@@ -51,6 +52,8 @@
 
     ui.task.textContent = project + (activity ? ' · ' + activity : '');
     ui.meta.textContent = details.join(' · ');
+    ui.start.textContent = paused || !timer.begin ? '' : KE.T.begin + ': ' + KE.timeValue(timer.begin);
+    ui.start.hidden = paused || !timer.begin;
     ui.duration.dataset.begin = paused ? '' : (timer.begin || '');
     ui.duration.textContent = paused
       ? KE.formatDuration(timer.elapsedSeconds)

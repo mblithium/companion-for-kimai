@@ -287,6 +287,22 @@
     "message": "Editar timer",
     "description": "Accessible label of the edit button."
   },
+  "deleteEntry": {
+    "message": "Apagar registro",
+    "description": "Accessible label of a time-entry delete button."
+  },
+  "confirmDeleteEntry": {
+    "message": "Apagar este registro? Esta ação não pode ser desfeita.",
+    "description": "Confirmation prompt before deleting a time entry."
+  },
+  "deleteEntryOk": {
+    "message": "Registro apagado.",
+    "description": "Toast after deleting a time entry."
+  },
+  "deleteEntryFail": {
+    "message": "Não foi possível apagar o registro.",
+    "description": "Error when deleting a time entry fails."
+  },
   "save": {
     "message": "Salvar",
     "description": "Label of the save button."

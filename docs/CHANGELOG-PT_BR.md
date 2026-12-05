@@ -4,6 +4,15 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [Não lançado]
+### Added
+- Ação com confirmação para apagar registros nas listas de dia, semana e mês
+  do popup.
+### Changed
+- Botões habilitados do popup agora usam o cursor pointer de forma consistente.
+- Timers em execução mostram o horário de início antes do tempo decorrido, com
+  a descrição em uma linha separada.
+
 ## [0.28.0] — 2026-12-05
 ### Added
 - As setas navegam pelas sugestões; Tab confirma a opção destacada e avança o

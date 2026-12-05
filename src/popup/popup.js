@@ -8,6 +8,7 @@
   let tickToday = null;
   let statsTick = null;
   let toastTimer = null;
+  let confirmCloser = null;
   let popupMainHeightHeld = false;
   let popupMainPreviousMinHeight = '';
 
@@ -51,6 +52,44 @@
       ui.toast.classList.remove('ke-show');
       ui.toast.hidden = true;
     }, 2000);
+  }
+  function showConfirm(title, message, acceptLabel) {
+    if (confirmCloser) confirmCloser(false);
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      const finish = (accepted) => {
+        if (confirmCloser !== finish) return;
+        confirmCloser = null;
+        ui.confirmDialog.hidden = true;
+        ui.confirmCancel.onclick = null;
+        ui.confirmAccept.onclick = null;
+        ui.confirmBackdrop.onclick = null;
+        ui.confirmDialog.onkeydown = null;
+        if (!accepted && previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        resolve(accepted);
+      };
+
+      confirmCloser = finish;
+      ui.confirmTitle.textContent = title;
+      ui.confirmMessage.textContent = message;
+      ui.confirmCancel.textContent = KE.T.cancel;
+      ui.confirmAccept.textContent = acceptLabel;
+      ui.confirmDialog.hidden = false;
+      ui.confirmCancel.onclick = () => finish(false);
+      ui.confirmAccept.onclick = () => finish(true);
+      ui.confirmBackdrop.onclick = () => finish(false);
+      ui.confirmDialog.onkeydown = (ev) => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          finish(false);
+        } else if (ev.key === 'Tab') {
+          ev.preventDefault();
+          if (document.activeElement === ui.confirmCancel) ui.confirmAccept.focus();
+          else ui.confirmCancel.focus();
+        }
+      };
+      ui.confirmCancel.focus();
+    });
   }
   function popError(e, fallback) {
     const detail = String((e && e.serverMessage) || '').trim();
@@ -182,12 +221,19 @@
       if (act) title.textContent += ' · ' + act;
       const sub = document.createElement('div');
       sub.className = 'ke-pop-timer-sub';
+      const timing = document.createElement('div');
+      timing.className = 'ke-pop-timer-timing';
+      timing.appendChild(document.createTextNode(KE.T.begin + ': ' + KE.timeValue(t.begin) + ' · '));
       const dur = document.createElement('span');
       dur.className = 'ke-pop-dur';
       dur.dataset.begin = t.begin;
       dur.textContent = elapsed(t.begin);
-      sub.appendChild(dur);
-      sub.appendChild(document.createTextNode(t.description ? ' — ' + t.description : ' — ' + KE.T.activeNow));
+      timing.appendChild(dur);
+      const description = document.createElement('div');
+      description.className = 'ke-pop-timer-description';
+      description.textContent = t.description || KE.T.activeNow;
+      sub.appendChild(timing);
+      sub.appendChild(description);
       info.appendChild(title);
       info.appendChild(sub);
       const stop = document.createElement('button');
@@ -673,9 +719,44 @@
         await KE.reloadKimaiTabs(kimaiBase);
       }).catch(() => {});
     });
+    const remove = document.createElement('button');
+    remove.className = 'ke-pop-btn ke-pop-btn-delete';
+    remove.type = 'button';
+    remove.textContent = '🗑';
+    remove.title = KE.T.deleteEntry;
+    remove.setAttribute('aria-label', KE.T.deleteEntry);
+    remove.addEventListener('click', () => { deleteDayEntry(t, remove).catch(() => {}); });
     row.appendChild(info);
     row.appendChild(edit);
+    row.appendChild(remove);
     return row;
+  }
+
+  async function deleteDayEntry(entry, button) {
+    if (!await showConfirm(KE.T.deleteEntry, KE.T.confirmDeleteEntry, KE.T.deleteEntry)) return;
+    button.disabled = true;
+    setButtonLoading(button, true);
+    try {
+      await KE.api('/api/timesheets/' + encodeURIComponent(entry.id), { method: 'DELETE' });
+      dayPageCache.clear();
+      await KE.localRemove(['keCacheToday', 'keCacheRecent']);
+      await refreshDayEntries(true);
+      if (!dayEntries.length && dayPage > 0) {
+        dayPage--;
+        await refreshDayEntries(true);
+      }
+      await refreshActive();
+      await refreshToday(true, true);
+      await refreshRecent(true, true);
+      await refreshStats();
+      await KE.reloadKimaiTabs(kimaiBase);
+      showToast(KE.T.deleteEntryOk, 'ok');
+    } catch (e) {
+      showToast(popError(e, KE.T.deleteEntryFail), 'err');
+    } finally {
+      button.disabled = false;
+      setButtonLoading(button, false);
+    }
   }
 
   async function fetchPeriodPage(range, page) {
@@ -1192,6 +1273,9 @@
        error: $('ke-pop-error'), errorMsg: $('ke-pop-error-msg'),
        main: $('ke-pop-main'), active: $('ke-pop-active'), today: $('ke-pop-today'),
        toast: $('ke-pop-toast'),
+       confirmDialog: $('ke-pop-confirm'), confirmBackdrop: $('ke-pop-confirm-backdrop'),
+       confirmTitle: $('ke-pop-confirm-title'), confirmMessage: $('ke-pop-confirm-message'),
+       confirmCancel: $('ke-pop-confirm-cancel'), confirmAccept: $('ke-pop-confirm-accept'),
        homeView: $('ke-pop-home-view'), dayView: $('ke-pop-day-view'), dayList: $('ke-pop-day-list'),
        dayTitle: $('ke-pop-day-title'), dayPeriod: $('ke-pop-day-period'),
        dayPagination: $('ke-pop-day-pagination'), dayPrev: $('ke-pop-day-prev'),

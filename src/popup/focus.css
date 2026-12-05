@@ -28,6 +28,8 @@ body {
 .ke-focus-task { font-size: 13px; }
 .ke-focus-meta, .ke-focus-empty, .ke-focus-status { font-size: 12px; }
 .ke-focus-meta, .ke-focus-empty { opacity: 0.72; }
+.ke-focus-timing { display: flex; align-items: baseline; gap: 8px; }
+.ke-focus-start { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.72; white-space: nowrap; }
 .ke-focus-duration { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .ke-focus-action, .ke-focus-settings {
   flex: none; border: 0; border-radius: 6px; padding: 7px 11px;

@@ -426,6 +426,8 @@ body.ke-hide-header .navbar.navbar-expand-md:not(.navbar-vertical) {
 #ke-active-now .ke-active-info { flex: 1; min-width: 0; }
 #ke-active-now .ke-active-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ke-active-now .ke-active-sub { opacity: 0.8; font-size: 12px; }
+#ke-active-now .ke-active-timing { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+#ke-active-now .ke-active-desc { overflow-wrap: anywhere; }
 #ke-active-now .ke-active-dur { font-variant-numeric: tabular-nums; font-weight: 700; }
 .ke-card .ke-btn-edit {
   background: transparent;
@@ -436,6 +438,7 @@ body.ke-hide-header .navbar.navbar-expand-md:not(.navbar-vertical) {
 }
 .ke-card .ke-btn-edit:hover { background: rgba(127, 127, 127, 0.15); }
 .ke-card .ke-active-info.ke-clickable { cursor: pointer; }
+.ke-card .ke-active-start { font-variant-numeric: tabular-nums; }
 .ke-card .ke-editing { align-items: stretch; }
 .ke-card .ke-edit-form {
   flex: 1;

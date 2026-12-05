@@ -11,6 +11,8 @@ body {
   background: var(--ke-bg);
   color: var(--ke-text);
 }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
 .ke-pop-head {
   position: sticky;
   top: 0;
@@ -183,6 +185,8 @@ body {
 .ke-pop-timer-info { flex: 1; min-width: 0; }
 .ke-pop-timer-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ke-pop-timer-sub { font-size: 12px; opacity: 0.75; }
+.ke-pop-timer-timing { font-variant-numeric: tabular-nums; }
+.ke-pop-timer-description { overflow-wrap: anywhere; }
 .ke-pop-dur { font-variant-numeric: tabular-nums; font-weight: 700; }
 .ke-pop-empty { font-size: 12px; opacity: 0.6; padding: 4px 0; }
 .ke-pop-group {
@@ -243,6 +247,12 @@ body {
   padding: 4px 10px; font-size: 12px; flex: none;
 }
 .ke-pop-btn-edit:hover { background: var(--ke-green); color: var(--ke-on-green); }
+.ke-pop-btn-delete {
+  background: transparent; border: 1px solid var(--ke-red-text); color: var(--ke-red-text);
+  width: 28px; height: 28px; padding: 0; font-size: 14px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ke-pop-btn-delete:hover { background: var(--ke-red-btn); color: var(--ke-on-red); }
 .ke-pop-edit-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .ke-pop-edit-actions { display: flex; gap: 8px; }
 .ke-pop-edit-save, .ke-pop-edit-cancel { width: auto; flex: 1; }
@@ -252,6 +262,26 @@ body {
 .ke-pop-status { font-size: 12px; min-height: 1.2em; margin-top: 4px; }
 .ke-pop-status[data-kind="ok"] { color: var(--ke-green-text); font-weight: 600; }
 .ke-pop-status[data-kind="err"] { color: var(--ke-red-text); font-weight: 600; }
+.ke-pop-confirm {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; padding: 18px;
+}
+.ke-pop-confirm[hidden] { display: none; }
+.ke-pop-confirm-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.58); }
+.ke-pop-confirm-dialog {
+  position: relative; width: 100%; max-width: 340px; box-sizing: border-box;
+  padding: 16px; border: 1px solid var(--ke-border); border-radius: 10px;
+  background: var(--ke-surface); color: var(--ke-text);
+  box-shadow: 0 12px 32px var(--ke-shadow);
+}
+.ke-pop-confirm-dialog h2 { margin: 0 0 8px; font-size: 15px; }
+.ke-pop-confirm-dialog p { margin: 0; font-size: 13px; line-height: 1.45; }
+.ke-pop-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.ke-pop-confirm-cancel, .ke-pop-confirm-accept { min-height: 32px; padding: 5px 12px; }
+.ke-pop-confirm-cancel { border: 1px solid var(--ke-border); border-radius: 6px; background: transparent; color: var(--ke-text); }
+.ke-pop-confirm-accept { background: var(--ke-red-btn); color: var(--ke-on-red); }
+.ke-pop-confirm-cancel:focus-visible, .ke-pop-confirm-accept:focus-visible { outline: 2px solid var(--ke-link); outline-offset: 2px; }
 .ke-pop-toast {
   position: fixed;
   right: 14px;

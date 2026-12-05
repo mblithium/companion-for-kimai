@@ -206,6 +206,7 @@ const posted = [];
 const createdTags = [];
 const stoppedIds = [];
 const patchedTimers = [];
+const deletedTimesheets = [];
 const singleStub = {};
 let activeStub = [];
 let todayStub = [];
@@ -347,6 +348,10 @@ const fetch = async (url, opts) => {
     patchedTimers.push({ id, body: JSON.parse(opts.body) });
     return jsonResp({ id: Number(id) });
   }
+  if (/\/api\/timesheets\/\d+$/.test(u) && method === 'DELETE') {
+    deletedTimesheets.push(u.match(/\/api\/timesheets\/(\d+)$/)[1]);
+    return { ok: true, status: 204, headers: { get: () => '' }, text: async () => '' };
+  }
   if (/\/api\/timesheets\/\d+$/.test(u) && method === 'GET') {
     const id = u.match(/\/api\/timesheets\/(\d+)$/)[1];
     if (singleStub[id]) return jsonResp(singleStub[id]);
@@ -380,7 +385,9 @@ const fetch = async (url, opts) => {
 
 global.setInterval = () => 0;
 global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
-global.confirm = () => true;
+let confirmResult = true;
+const confirmMessages = [];
+global.confirm = (message) => { confirmMessages.push(message); return confirmResult; };
 stored.keCustomer = '13';
 stored.keProject = '144';
 stored.keActivity = '1661';
@@ -735,6 +742,15 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   const popTitles = findAll(popEls['ke-pop-active'], 'ke-pop-timer-title').map((n) => n.textContent);
   check('popup shows active', popTitles.length === 1 &&
     popTitles[0] === 'São Paulo Tech / Site São Paulo · Consequuntur dolor', popTitles);
+  const popupActiveSub = findAll(popEls['ke-pop-active'], 'ke-pop-timer-sub')[0];
+  const popupTimingLine = findAll(popupActiveSub, 'ke-pop-timer-timing')[0];
+  const popupTimingText = popupTimingLine.children.map((child) => child.textContent).join('');
+  const popupDescriptionLine = findAll(popupActiveSub, 'ke-pop-timer-description')[0];
+  check('popup active timer shows start time before elapsed duration',
+    popupActiveSub.children.length === 2 &&
+    popupTimingText.startsWith(KE.T.begin + ': ' + KE.timeValue(savedActiveStats[0].begin) + ' · ') &&
+    !!findAll(popupTimingLine, 'ke-pop-dur')[0].textContent &&
+    popupDescriptionLine.textContent === savedActiveStats[0].description);
   check('New timer collapses with active timer', popEls['ke-pop-new-body'].hidden &&
     popEls['ke-pop-new-toggle'].getAttribute('aria-expanded') === 'false');
   popEls['ke-pop-new-toggle'].onclick();
@@ -883,6 +899,8 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   await sleep(100);
   check('tracker shows active timer and pause option', popEls['ke-focus-row'].hidden === false &&
     popEls['ke-focus-task'].textContent.includes('Consequuntur dolor') &&
+    popEls['ke-focus-start'].textContent === KE.T.begin + ': ' + KE.timeValue(activeStub[0].begin) &&
+    popEls['ke-focus-meta'].textContent.includes('focus test') &&
     popEls['ke-focus-action'].textContent === '⏸' &&
     popEls['ke-focus-action'].getAttribute('aria-label') === 'Pausar');
   activeStub = [];
@@ -1000,7 +1018,8 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
       const size = Number(params.get('size')) || 10;
       const isDay = params.get('begin') === dayKeyForPopup + 'T00:00:00' &&
         params.get('end') === dayKeyForPopup + 'T23:59:59';
-      const entries = isDay ? dayListEntries : periodListEntries;
+      const entries = (isDay ? dayListEntries : periodListEntries)
+        .filter((entry) => !deletedTimesheets.includes(String(entry.id)));
       const result = entries.slice((page - 1) * size, page * size);
       if (page === 2 && delayNextApiPage) {
         return new Promise((resolve) => { finishNextApiPage = () => resolve(result); });
@@ -1044,10 +1063,12 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   popEls['ke-pop-day-period'].fire('change');
   await sleep(250);
   let dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
-  check('today entries show a page with edit actions', !!dayRow &&
+  check('today entries show edit and delete actions', !!dayRow &&
     findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 10 &&
     findAll(popEls['ke-pop-day-list'], 'ke-pop-day-heading').length === 1 &&
     findAll(dayRow, 'ke-pop-btn-edit').length === 1 &&
+    findAll(dayRow, 'ke-pop-btn-delete').length === 1 &&
+    findAll(dayRow, 'ke-pop-btn-delete')[0].getAttribute('aria-label') === KE.T.deleteEntry &&
     findAll(dayRow, 'ke-pop-timer-title')[0].textContent.includes('Consequuntur dolor'));
   const expectedDayHeading = new Date(dayKeyForPopup + 'T12:00:00').toLocaleDateString(KE.uiLocale, {
     day: '2-digit', month: '2-digit', year: 'numeric',
@@ -1106,6 +1127,33 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     popEls['ke-pop-toast'].classList.contains('ke-show') &&
     popEls['ke-pop-toast'].textContent === KE.T.updatedOk &&
     popEls['ke-pop-status'].textContent === '');
+  const deletableRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')
+    .find((candidate) => candidate.dataset.timesheetId === '8801');
+  const deleteEntryButton = findAll(deletableRow, 'ke-pop-btn-delete')[0];
+  const nativeConfirmCount = confirmMessages.length;
+  deleteEntryButton.fire('click');
+  check('delete opens the styled confirmation dialog',
+    popEls['ke-pop-confirm'].hidden === false &&
+    popEls['ke-pop-confirm-title'].textContent === KE.T.deleteEntry &&
+    popEls['ke-pop-confirm-message'].textContent === KE.T.confirmDeleteEntry &&
+    popEls['ke-pop-confirm-cancel'].textContent === KE.T.cancel &&
+    document.activeElement === popEls['ke-pop-confirm-cancel'] &&
+    confirmMessages.length === nativeConfirmCount);
+  popEls['ke-pop-confirm-cancel'].fire('click');
+  await sleep(20);
+  check('canceling delete keeps the entry',
+    popEls['ke-pop-confirm'].hidden === true &&
+    deletedTimesheets.length === 0 &&
+    !!findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').find((candidate) => candidate.dataset.timesheetId === '8801'));
+  deleteEntryButton.fire('click');
+  popEls['ke-pop-confirm-accept'].fire('click');
+  await sleep(450);
+  check('confirmed delete removes the entry through the API and refreshes the list',
+    deletedTimesheets.join(',') === '8801' &&
+    !findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').some((candidate) => candidate.dataset.timesheetId === '8801') &&
+    popEls['ke-pop-toast'].textContent === KE.T.deleteEntryOk &&
+    confirmMessages.length === nativeConfirmCount,
+    [deletedTimesheets, popEls['ke-pop-toast'].textContent]);
   KE.apiGet = originalPopupApiGet;
   popEls['ke-pop-day-back'].fire('click');
   check('today entries can return to popup home', popEls['ke-pop-home-view'].hidden === false &&
@@ -1201,6 +1249,9 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     findAll(popEls['ke-pop-active'], 'ke-pop-timer-title').map((n) => n.textContent));
   const popCss = fs.readFileSync(path.join(ROOT, 'src/popup/popup.css'), 'utf8');
   const popHtmlForIcons = fs.readFileSync(path.join(ROOT, 'src/popup/popup.html'), 'utf8');
+  check('popup buttons use pointer cursor',
+    /button\s*\{\s*cursor:\s*pointer;\s*\}/.test(popCss) &&
+    /button:disabled\s*\{\s*cursor:\s*default;\s*\}/.test(popCss));
   check('popup logo uses extension icon', /<img[^>]*class="ke-pop-logo"[^>]*src="[^"]*icons\/icon48\.png"/.test(popHtmlForIcons) &&
     /\.ke-pop-logo\s*\{[^}]*width:\s*24px[^}]*height:\s*24px/s.test(popCss) &&
     !/ke-pop-logo-icon/.test(popHtmlForIcons + popCss));
@@ -2131,11 +2182,16 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   activeStub = [
     { id: 559, project: 200, activity: 1655, begin: new Date(Date.now() - 5 * 60 * 1000).toISOString(), description: 'visível' },
   ];
+  const widgetStartTime = KE.T.begin + ': ' + KE.timeValue(activeStub[0].begin);
   mountedCards.length = 0;
   moInstances.forEach((m) => m.cb());
   await sleep(900);
   check('Now shows running timer', nowSection().style.display !== 'none' &&
-    findAll(nowSection(), 'ke-active-row').length === 1);
+    findAll(nowSection(), 'ke-active-row').length === 1 &&
+    findAll(nowSection(), 'ke-active-start')[0].textContent === widgetStartTime &&
+    findAll(nowSection(), 'ke-active-sub')[0].children.length === 2 &&
+    findAll(nowSection(), 'ke-active-desc')[0].textContent === activeStub[0].description &&
+    !!findAll(nowSection(), 'ke-active-dur')[0].textContent);
   activeStub = [];
   mountedCards.length = 0;
   moInstances.forEach((m) => m.cb());

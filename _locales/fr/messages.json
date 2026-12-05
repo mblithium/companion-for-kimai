@@ -287,6 +287,22 @@
     "message": "Modifier le minuteur",
     "description": "Accessible label of the edit button."
   },
+  "deleteEntry": {
+    "message": "Supprimer l’entrée",
+    "description": "Accessible label of a time-entry delete button."
+  },
+  "confirmDeleteEntry": {
+    "message": "Supprimer cette entrée ? Cette action est irréversible.",
+    "description": "Confirmation prompt before deleting a time entry."
+  },
+  "deleteEntryOk": {
+    "message": "Entrée supprimée.",
+    "description": "Toast after deleting a time entry."
+  },
+  "deleteEntryFail": {
+    "message": "Impossible de supprimer l’entrée.",
+    "description": "Error when deleting a time entry fails."
+  },
   "save": {
     "message": "Enregistrer",
     "description": "Label of the save button."

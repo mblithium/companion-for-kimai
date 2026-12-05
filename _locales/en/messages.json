@@ -287,6 +287,22 @@
     "message": "Edit timer",
     "description": "Accessible label of the edit button."
   },
+  "deleteEntry": {
+    "message": "Delete entry",
+    "description": "Accessible label of a time-entry delete button."
+  },
+  "confirmDeleteEntry": {
+    "message": "Delete this time entry? This action cannot be undone.",
+    "description": "Confirmation prompt before deleting a time entry."
+  },
+  "deleteEntryOk": {
+    "message": "Entry deleted.",
+    "description": "Toast after deleting a time entry."
+  },
+  "deleteEntryFail": {
+    "message": "Could not delete the entry.",
+    "description": "Error when deleting a time entry fails."
+  },
   "save": {
     "message": "Save",
     "description": "Label of the save button."
