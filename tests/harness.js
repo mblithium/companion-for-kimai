@@ -802,8 +802,9 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   popEls['ke-pop-draft'].fire('change');
   await sleep(200);
   check('no default does not lock', popEls['ke-pop-draft'].checked === false &&
-    popEls['ke-pop-status'].textContent.includes('Timer padrão') &&
-    findAll(popEls['ke-pop-new-project'], 'ke-combo-input')[0].disabled === false, popEls['ke-pop-status'].textContent);
+    popEls['ke-pop-toast'].textContent.includes('Timer padrão') &&
+    popEls['ke-pop-status'].textContent === '' &&
+    findAll(popEls['ke-pop-new-project'], 'ke-combo-input')[0].disabled === false, popEls['ke-pop-toast'].textContent);
   delete stored.keSettings.draftEnabled;
   eval(POP_SRC);
   await sleep(500);
@@ -1125,7 +1126,12 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   check('popup stops active', stoppedIds.join(',') === '801', stoppedIds);
   check('New timer opens after stopping last timer', popEls['ke-pop-new-body'].hidden === false &&
     popEls['ke-pop-new-toggle'].getAttribute('aria-expanded') === 'true');
-  check('popup stop status', popEls['ke-pop-status'].textContent === 'Timer parado!', popEls['ke-pop-status'].textContent);
+  check('popup stop uses temporary toast',
+    popEls['ke-pop-toast'].textContent === 'Timer parado!' &&
+    popEls['ke-pop-toast'].hidden === false &&
+    popEls['ke-pop-toast'].classList.contains('ke-show') &&
+    popEls['ke-pop-status'].textContent === '',
+    popEls['ke-pop-toast'].textContent);
   KE.apiBaseUrl = '';
   KE.apiCredentials = 'same-origin';
   KE.authToken = '';
@@ -1262,6 +1268,56 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   const probe = KE.createCombo({ searchPlaceholder: 'x', allowEmpty: false });
   probe.setItems([{ value: '1', label: 'Um' }, { value: '2', label: 'Dois' }]);
   check('combo getValues', probe.getValues().join(',') === '1,2', probe.getValues());
+  const navForm = document.createElement('div');
+  const navCombo = KE.createCombo({ searchPlaceholder: 'x' });
+  const navNext = document.createElement('input');
+  navForm.appendChild(navCombo.root);
+  navForm.appendChild(navNext);
+  navCombo.setItems([{ value: '1', label: 'Um' }, { value: '2', label: 'Dois' }, { value: '3', label: 'Três' }]);
+  navCombo.input.focus();
+  let tabPrevented = false;
+  navCombo.input.fire('keydown', { key: 'Tab', preventDefault() { tabPrevented = true; } });
+  check('combo Tab confirms selected option and focuses next field',
+    tabPrevented && navCombo.getValue() === '1' && document.activeElement === navNext);
+  navCombo.setItems([{ value: '1', label: 'Um' }, { value: '2', label: 'Dois' }, { value: '3', label: 'Três' }]);
+  navCombo.input.focus();
+  navCombo.input.fire('keydown', { key: 'ArrowDown' });
+  navCombo.input.fire('keydown', { key: 'ArrowDown' });
+  navCombo.input.fire('keydown', { key: 'Tab' });
+  check('combo Tab confirms highlighted option and focuses next field',
+    navCombo.getValue() === '2' && document.activeElement === navNext);
+  const multiNavForm = document.createElement('div');
+  const multiNav = KE.createMultiCombo({ searchPlaceholder: 'tags' });
+  const multiNavNext = document.createElement('input');
+  multiNavForm.appendChild(multiNav.root);
+  multiNavForm.appendChild(multiNavNext);
+  multiNav.setItems([{ value: 'tag-1', label: 'Tag um' }, { value: 'tag-2', label: 'Tag dois' }]);
+  multiNav.input.focus();
+  multiNav.input.fire('keydown', { key: 'Tab' });
+  check('multi-combo Tab confirms option and focuses next field',
+    multiNav.getValues().join(',') === 'tag-1' && document.activeElement === multiNavNext);
+  const pendingForm = document.createElement('div');
+  let resolvePendingSelection;
+  let pendingSelectionCount = 0;
+  const pendingCombo = KE.createCombo({
+    onSelect: () => {
+      pendingSelectionCount++;
+      return new Promise((resolve) => { resolvePendingSelection = resolve; });
+    },
+  });
+  const pendingNext = document.createElement('input');
+  pendingForm.appendChild(pendingCombo.root);
+  pendingForm.appendChild(pendingNext);
+  pendingCombo.setItems([{ value: '1', label: 'Um' }]);
+  pendingCombo.input.focus();
+  fireInput(pendingCombo.input, 'Um');
+  pendingCombo.input.fire('keydown', { key: 'Tab' });
+  check('Tab waits for an in-flight combo selection without repeating it',
+    pendingSelectionCount === 1 && document.activeElement === pendingCombo.input);
+  resolvePendingSelection();
+  await sleep(0);
+  check('focus advances after the in-flight selection completes',
+    document.activeElement === pendingNext);
   const fakeEv = (o) => Object.assign({ ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, key: '', repeat: false, target: null }, o);
   check('describes Alt+Shift+S', KE.describeKeyEvent(fakeEv({ altKey: true, shiftKey: true, key: 's' })) === 'Alt+Shift+S');
   check('describes Ctrl+Space', KE.describeKeyEvent(fakeEv({ ctrlKey: true, key: ' ' })) === 'Ctrl+Space');
@@ -2011,10 +2067,9 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   popEls['ke-pop-new-desc'].value = 'ont';
   popEls['ke-pop-new-desc'].fire('input');
   await sleep(300);
-  popEls['ke-pop-new-desc'].fire('keydown', { key: 'ArrowDown' });
-  popEls['ke-pop-new-desc'].fire('keydown', { key: 'Enter' });
+  popEls['ke-pop-new-desc'].fire('keydown', { key: 'Tab' });
   await sleep(400);
-  check('keyboard applies suggestion without starting', popEls['ke-pop-new-desc'].value === 'ontem' &&
+  check('Tab confirms description suggestion without starting', popEls['ke-pop-new-desc'].value === 'ontem' &&
     posted.length === postedBeforeKeys, posted.length);
   popEls['ke-pop-draft'].checked = true;
   popEls['ke-pop-new-desc'].value = 'ont';
@@ -2049,7 +2104,11 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   await sleep(300);
   check('recents refresh keeps list',
     findAll(popEls['ke-pop-recent'], 'ke-pop-today-row').length === 2 &&
-    popEls['ke-pop-status'].textContent === 'Listas atualizadas!', popEls['ke-pop-status'].textContent);
+    popEls['ke-pop-toast'].hidden === false &&
+    popEls['ke-pop-toast'].classList.contains('ke-show') &&
+    popEls['ke-pop-toast'].textContent === KE.T.listsUpdated &&
+    popEls['ke-pop-status'].textContent !== KE.T.listsUpdated,
+    [popEls['ke-pop-toast'].textContent, popEls['ke-pop-status'].textContent]);
   const bar = KE.createSiteBar();
   const barBtns = bar.children.filter((n) => n.tagName === 'BUTTON');
   check('bar has group + refresh', barBtns.length === 2 &&

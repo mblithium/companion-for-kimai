@@ -4,6 +4,16 @@ English version. [Leia em português](docs/CHANGELOG-PT_BR.md).
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.28.0] — 2026-12-05
+### Added
+- Arrow keys navigate suggestions; Tab confirms the highlighted option and
+  advances focus to the next field.
+### Changed
+- Popup status and refresh messages now use an auto-dismissing floating toast.
+### Fixed
+- Confirming an already matched combobox value no longer repeats its async
+  update; focus advances after dependent fields finish loading.
+
 ## [0.27.2] — 2026-12-03
 ### Fixed
 - Declared the page-number placeholder in every locale file so Chrome can load

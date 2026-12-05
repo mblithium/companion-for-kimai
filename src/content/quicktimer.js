@@ -507,11 +507,11 @@
 
     const customerCombo = KE.createCombo({
       searchPlaceholder: KE.T.searchCustomer, emptyLabel: KE.T.allCustomers, allowEmpty: true,
-      onSelect: () => { handleCustomerChange(); },
+      onSelect: handleCustomerChange,
     });
     const projectCombo = KE.createCombo({
       searchPlaceholder: KE.T.searchProject, allowEmpty: false,
-      onSelect: () => { handleProjectChange(); },
+      onSelect: handleProjectChange,
     });
     const activityCombo = KE.createCombo({
       searchPlaceholder: KE.T.searchActivity, allowEmpty: false,
@@ -592,10 +592,15 @@
         paintDescSuggest();
         return;
       }
+      if (ev.key === 'Tab' && !ev.shiftKey && ui.suggest && !ui.suggest.hidden && siteSuggestItems.length) {
+        ev.preventDefault();
+        applyDescSuggestion(siteSuggestItems[siteSuggestActive >= 0 ? siteSuggestActive : 0], true).catch(() => {});
+        return;
+      }
       if (ev.key === 'Enter' && !ev.shiftKey) {
         ev.preventDefault();
-        if (ui.suggest && !ui.suggest.hidden && siteSuggestActive >= 0 && siteSuggestItems[siteSuggestActive]) {
-          applyDescSuggestion(siteSuggestItems[siteSuggestActive]).catch(() => {});
+        if (ui.suggest && !ui.suggest.hidden && siteSuggestItems.length) {
+          applyDescSuggestion(siteSuggestItems[siteSuggestActive >= 0 ? siteSuggestActive : 0], true).catch(() => {});
         } else {
           startTimer();
         }
@@ -729,7 +734,7 @@
     paintDescSuggest();
   }
 
-  async function applyDescSuggestion(t) {
+  async function applyDescSuggestion(t, advanceFocus) {
     if (!t || !ui) return;
     hideDescSuggest();
     const projId = KE.entityId(t.project);
@@ -764,7 +769,10 @@
     ui.tagsCombo.setItems(KE.state.tags);
     ui.tagsCombo.setValues(KE.tagNames(t.tags));
     ui.description.value = t.description || '';
-    try { ui.description.focus(); } catch (e) {}
+    try {
+      if (advanceFocus) KE.focusNextField(ui.description);
+      else ui.description.focus();
+    } catch (e) {}
   }
 
   async function loadAll(force) {

@@ -29,8 +29,11 @@
   }
 
   function setStatus(msg, kind) {
-    ui.status.textContent = msg || '';
-    ui.status.dataset.kind = kind || '';
+    if (ui.status) {
+      ui.status.textContent = '';
+      ui.status.dataset.kind = '';
+    }
+    showToast(msg, kind);
   }
   function showToast(msg, kind) {
     if (!ui.toast) return;
@@ -743,7 +746,7 @@
         dayPage = Math.max(0, dayPage - 1);
         dayHasNext = true;
         renderDayPage();
-        setStatus(message, 'err');
+        showToast(message, 'err');
         releasePopupHeight();
         return false;
       }
@@ -1075,7 +1078,7 @@
     return '';
   }
 
-  async function applyDescSuggestion(t) {
+  async function applyDescSuggestion(t, advanceFocus) {
     if (!t) return;
     hideDescSuggest();
     const projId = KE.entityId(t.project);
@@ -1089,7 +1092,10 @@
     ui.tags.setItems(KE.state.tags);
     ui.tags.setValues(KE.tagNames(t.tags));
     ui.desc.value = t.description || '';
-    try { ui.desc.focus(); } catch (e) {}
+    try {
+      if (advanceFocus) KE.focusNextField(ui.desc);
+      else ui.desc.focus();
+    } catch (e) {}
   }
 
   async function toggleDraftMode(checked) {
@@ -1246,7 +1252,7 @@
       try {
         dayPageCache.clear();
         const ok = await refreshDayEntries(true);
-        setStatus(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
+        showToast(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
       } finally {
         btn.disabled = false;
       }
@@ -1330,10 +1336,15 @@
           paintDescSuggest();
           return;
         }
+        if (ev.key === 'Tab' && !ev.shiftKey && ui.suggest && !ui.suggest.hidden && suggestItems.length) {
+          ev.preventDefault();
+          applyDescSuggestion(suggestItems[suggestActive >= 0 ? suggestActive : 0], true).catch(() => {});
+          return;
+        }
         if (ev.key === 'Enter') {
           ev.preventDefault();
-          if (ui.suggest && !ui.suggest.hidden && suggestActive >= 0 && suggestItems[suggestActive]) {
-            applyDescSuggestion(suggestItems[suggestActive]).catch(() => {});
+          if (ui.suggest && !ui.suggest.hidden && suggestItems.length) {
+            applyDescSuggestion(suggestItems[suggestActive >= 0 ? suggestActive : 0], true).catch(() => {});
           } else {
             startNew().catch(() => {});
           }
@@ -1352,7 +1363,7 @@
         btn.disabled = true;
         try {
           const err = await loadNewForm(true);
-          setStatus(err ? popError(err, KE.T.refreshFail) : KE.T.listsUpdated, err ? 'err' : 'ok');
+          showToast(err ? popError(err, KE.T.refreshFail) : KE.T.listsUpdated, err ? 'err' : 'ok');
         } finally {
           btn.disabled = false;
         }
@@ -1362,9 +1373,9 @@
         btn.disabled = true;
         try {
           const ok = await refreshToday(true, false);
-          setStatus(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
+          showToast(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
         } catch (e) {
-          setStatus(popError(e, KE.T.refreshFail), 'err');
+          showToast(popError(e, KE.T.refreshFail), 'err');
         } finally {
           btn.disabled = false;
         }
@@ -1374,9 +1385,9 @@
         btn.disabled = true;
         try {
           const ok = await refreshRecent(true, false);
-          setStatus(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
+          showToast(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
         } catch (e) {
-          setStatus(popError(e, KE.T.refreshFail), 'err');
+          showToast(popError(e, KE.T.refreshFail), 'err');
         } finally {
           btn.disabled = false;
         }

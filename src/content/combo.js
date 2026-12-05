@@ -4,6 +4,40 @@
 
   let openCombo = null;
 
+  KE.focusNextField = function (from) {
+    function firstField(node) {
+      if (!node || node.hidden) return null;
+      const tag = String(node.tagName || '').toUpperCase();
+      const type = String(node.type || 'text').toLowerCase();
+      if ((tag === 'INPUT' &&
+          !['hidden', 'button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file', 'range', 'color'].includes(type) ||
+          tag === 'TEXTAREA' || tag === 'SELECT') &&
+          !node.disabled && Number(node.tabIndex) >= 0) return node;
+      for (const child of Array.from(node.children || [])) {
+        const field = firstField(child);
+        if (field) return field;
+      }
+      return null;
+    }
+
+    let node = from;
+    while (node && node.parentNode) {
+      const parent = node.parentNode;
+      const siblings = Array.from(parent.children || []);
+      const index = siblings.indexOf(node);
+      for (const sibling of siblings.slice(index + 1)) {
+        const field = firstField(sibling);
+        if (field) {
+          field.focus();
+          return true;
+        }
+      }
+      if (parent === document.body) break;
+      node = parent;
+    }
+    return false;
+  };
+
   KE.createCombo = function (opts) {
     const root = KE.el('div', 'ke-combo');
     const box = KE.el('div', 'ke-combo-box');
@@ -34,9 +68,25 @@
       items: [], value: '',
       onSelect: opts.onSelect || null,
       emptyLabel: opts.emptyLabel || '',
-      allowEmpty: !!opts.allowEmpty,
+      allowEmpty: !!opts.allowEmpty, _selectionPending: null,
       _filter: '', _active: -1, _rendered: [],
     };
+
+    function notifySelect(value) {
+      if (!combo.onSelect) return null;
+      const result = combo.onSelect(value);
+      if (!result || typeof result.then !== 'function') {
+        combo._selectionPending = null;
+        return result;
+      }
+      const pending = Promise.resolve(result);
+      combo._selectionPending = pending;
+      pending.then(
+        () => { if (combo._selectionPending === pending) combo._selectionPending = null; },
+        () => { if (combo._selectionPending === pending) combo._selectionPending = null; }
+      );
+      return pending;
+    }
 
     function labelOf(v) {
       if (v === '' || v == null) return '';
@@ -97,9 +147,10 @@
       if (act && typeof act.scrollIntoView === 'function') act.scrollIntoView({ block: 'nearest' });
     }
 
-    function commit(idx) {
+    function commit(idx, advanceFocus) {
       const it = combo._rendered[idx];
       if (!it) return;
+      const changed = combo.value !== it.value;
       combo.value = it.value;
       input.value = it.empty ? '' : it.label;
       input.placeholder = it.empty ? combo.emptyLabel : (opts.searchPlaceholder || '');
@@ -107,7 +158,18 @@
       combo._active = -1;
       close();
       render();
-      if (combo.onSelect) combo.onSelect(combo.value);
+      const selection = changed ? notifySelect(combo.value) : combo._selectionPending;
+      if (advanceFocus) {
+        if (selection && typeof selection.then === 'function') {
+          selection.then(() => KE.focusNextField(input), () => KE.focusNextField(input));
+        } else KE.focusNextField(input);
+      }
+    }
+
+    function selectedIndex() {
+      if (combo._active >= 0) return combo._active;
+      const current = combo._rendered.findIndex((it) => it.value === combo.value);
+      return current >= 0 ? current : 0;
     }
 
     function syncFromValue() {
@@ -142,7 +204,7 @@
       toggle.disabled = !enabled;
     };
     combo.flush = (silent) => {
-      const fire = (v) => { if (!silent && combo.onSelect) combo.onSelect(v); };
+      const fire = (v) => { if (!silent && combo.onSelect) notifySelect(v); };
       if (input.value === '') {
         if (combo.value !== '') {
           combo.value = '';
@@ -181,15 +243,16 @@
         combo.value = '';
         combo._active = -1;
         render();
-        if (had !== '' && combo.onSelect) combo.onSelect('');
+        if (had !== '' && combo.onSelect) notifySelect('');
         return;
       }
       const exact = combo.items.find((i) => KE.norm(i.label) === KE.norm(input.value));
       if (exact) {
+        const changed = combo.value !== exact.value;
         combo.value = exact.value;
         combo._active = -1;
         render();
-        if (combo.onSelect) combo.onSelect(combo.value);
+        if (changed && combo.onSelect) notifySelect(combo.value);
         return;
       }
       combo._active = -1;
@@ -209,8 +272,11 @@
       } else if (ev.key === 'Enter') {
         if (!list.hidden && combo._rendered.length) {
           ev.preventDefault();
-          commit(combo._active >= 0 ? combo._active : 0);
+          commit(selectedIndex(), true);
         }
+      } else if (ev.key === 'Tab' && !ev.shiftKey && !list.hidden && combo._rendered.length) {
+        ev.preventDefault();
+        commit(selectedIndex(), true);
       } else if (ev.key === 'Escape') {
         if (!list.hidden) { ev.preventDefault(); syncFromValue(); close(); }
       }
@@ -221,7 +287,7 @@
         if (input.value === '') {
           if (combo.value !== '') {
             combo.value = '';
-            if (combo.onSelect) combo.onSelect('');
+            if (combo.onSelect) notifySelect('');
           }
         } else {
           const exact = combo.items.find((i) => KE.norm(i.label) === KE.norm(input.value));
@@ -229,7 +295,7 @@
             if (combo.value !== exact.value) {
               combo.value = exact.value;
               render();
-              if (combo.onSelect) combo.onSelect(combo.value);
+              if (combo.onSelect) notifySelect(combo.value);
             } else syncFromValue();
           } else syncFromValue();
         }
@@ -351,7 +417,7 @@
       if (act && typeof act.scrollIntoView === 'function') act.scrollIntoView({ block: 'nearest' });
     }
 
-    function commit(idx) {
+    function commit(idx, advanceFocus) {
       const it = combo._rendered[idx];
       if (!it) return;
       if (!isSelected(it.value)) combo.selected.push({ value: it.value, label: it.isNew ? it.value : it.label });
@@ -362,6 +428,7 @@
       render();
       open();
       input.focus();
+      if (advanceFocus) KE.focusNextField(input);
     }
 
     function removeValue(value) {
@@ -441,7 +508,7 @@
       } else if (ev.key === 'Enter') {
         if (!list.hidden && combo._rendered.length) {
           ev.preventDefault();
-          commit(combo._active >= 0 ? combo._active : 0);
+          commit(combo._active >= 0 ? combo._active : 0, true);
         } else if (input.value.trim() === '' && typeof opts.onEnterEmpty === 'function') {
           ev.preventDefault();
           opts.onEnterEmpty();
@@ -449,6 +516,9 @@
           ev.preventDefault();
           combo.flush();
         }
+      } else if (ev.key === 'Tab' && !ev.shiftKey && !list.hidden && combo._rendered.length) {
+        ev.preventDefault();
+        commit(combo._active >= 0 ? combo._active : 0, true);
       } else if (ev.key === 'Escape') {
         if (!list.hidden) {
           ev.preventDefault();

@@ -4,6 +4,17 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [0.28.0] — 2026-12-05
+### Added
+- As setas navegam pelas sugestões; Tab confirma a opção destacada e avança o
+  foco para o próximo campo.
+### Changed
+- Status e atualizações do popup agora usam aviso flutuante que desaparece
+  automaticamente.
+### Fixed
+- Confirmar um valor já correspondente no combobox não repete sua atualização
+  assíncrona; o foco avança após carregar os campos dependentes.
+
 ## [0.27.2] — 2026-12-03
 ### Fixed
 - Declarado o placeholder do número da página em todos os idiomas para o
