@@ -4,7 +4,7 @@ English version. [Leia em português](docs/CHANGELOG-PT_BR.md).
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
+## [0.28.1] — 2026-12-05
 ### Added
 - A confirmed delete action for time entries in the popup's day, week, and
   month records list.
