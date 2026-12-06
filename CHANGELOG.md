@@ -8,8 +8,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 - A confirmed delete action for time entries in the popup's day, week, and
   month records list.
+- A year filter for the popup's time-entry list.
 ### Changed
 - Popup buttons consistently use the pointer cursor when enabled.
+- The popup keyboard-shortcut footer is fully opaque for improved readability.
 - Running timers show their start time before the live elapsed duration, with
   descriptions on a separate line.
 

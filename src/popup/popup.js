@@ -614,7 +614,10 @@
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let end = new Date(start);
-    if (period === 'week') {
+    if (period === 'year') {
+      start.setMonth(0, 1);
+      end = new Date(now.getFullYear(), 11, 31);
+    } else if (period === 'week') {
       start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       end = new Date(start);
       end.setDate(end.getDate() + 6);
@@ -627,7 +630,8 @@
 
   function updateDayTitle() {
     const key = dayPeriod === 'week' ? 'ui.weekEntriesTitle'
-      : dayPeriod === 'month' ? 'ui.monthEntriesTitle' : 'ui.todayEntriesTitle';
+      : dayPeriod === 'month' ? 'ui.monthEntriesTitle'
+        : dayPeriod === 'year' ? 'ui.yearEntriesTitle' : 'ui.todayEntriesTitle';
     ui.dayTitle.textContent = KE.uiText(key);
   }
 
@@ -1311,7 +1315,7 @@
     $('ke-pop-day-open').onclick = () => { showDayEntries().catch(() => {}); };
     $('ke-pop-day-back').onclick = showHome;
     ui.dayPeriod.addEventListener('change', () => {
-      dayPeriod = ['week', 'month'].includes(ui.dayPeriod.value) ? ui.dayPeriod.value : 'day';
+      dayPeriod = ['week', 'month', 'year'].includes(ui.dayPeriod.value) ? ui.dayPeriod.value : 'day';
       ui.dayPeriod.value = dayPeriod;
       dayPage = 0;
       dayHasNext = false;

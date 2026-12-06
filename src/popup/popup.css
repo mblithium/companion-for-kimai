@@ -309,7 +309,7 @@ button:disabled { cursor: default; }
   position: sticky;
   bottom: 0;
   z-index: 10;
-  font-size: 11px; opacity: 0.65; margin: 8px -14px -12px; padding: 6px 14px 12px;
+  font-size: 11px; opacity: 1; margin: 8px -14px -12px; padding: 6px 14px 12px;
   background: var(--ke-bg);
   border-top: 1px solid var(--ke-border);
 }

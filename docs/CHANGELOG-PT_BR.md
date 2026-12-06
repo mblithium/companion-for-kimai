@@ -8,8 +8,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 ### Added
 - Ação com confirmação para apagar registros nas listas de dia, semana e mês
   do popup.
+- Filtro por ano na lista de registros do popup.
 ### Changed
 - Botões habilitados do popup agora usam o cursor pointer de forma consistente.
+- O rodapé de atalhos do popup agora é opaco para facilitar a leitura.
 - Timers em execução mostram o horário de início antes do tempo decorrido, com
   a descrição em uma linha separada.
 

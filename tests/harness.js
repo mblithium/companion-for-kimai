@@ -1042,6 +1042,8 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   weekEnd.setDate(weekEnd.getDate() + 6);
   const monthStart = new Date(periodNow.getFullYear(), periodNow.getMonth(), 1);
   const monthEnd = new Date(periodNow.getFullYear(), periodNow.getMonth() + 1, 0);
+  const yearStart = new Date(periodNow.getFullYear(), 0, 1);
+  const yearEnd = new Date(periodNow.getFullYear(), 11, 31);
   popEls['ke-pop-day-period'].value = 'week';
   popEls['ke-pop-day-period'].fire('change');
   await sleep(250);
@@ -1059,6 +1061,13 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     decodeURIComponent(dayListRequest).includes('begin=' + KE.todayKey(monthStart) + 'T00:00:00') &&
     decodeURIComponent(dayListRequest).includes('end=' + KE.todayKey(monthEnd) + 'T23:59:59') &&
     popEls['ke-pop-day-title'].textContent === KE.uiText('ui.monthEntriesTitle'), dayListRequest);
+  popEls['ke-pop-day-period'].value = 'year';
+  popEls['ke-pop-day-period'].fire('change');
+  await sleep(250);
+  check('year filter requests January through December',
+    decodeURIComponent(dayListRequest).includes('begin=' + KE.todayKey(yearStart) + 'T00:00:00') &&
+    decodeURIComponent(dayListRequest).includes('end=' + KE.todayKey(yearEnd) + 'T23:59:59') &&
+    popEls['ke-pop-day-title'].textContent === KE.uiText('ui.yearEntriesTitle'), dayListRequest);
   popEls['ke-pop-day-period'].value = 'day';
   popEls['ke-pop-day-period'].fire('change');
   await sleep(250);
@@ -1270,7 +1279,8 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   const popupFootCss = popCss.match(/\.ke-pop-foot\s*\{([^}]*)\}/);
   check('popup footer stays fixed on scroll', !!popupFootCss &&
     /position:\s*sticky/.test(popupFootCss[1]) && /bottom:\s*0/.test(popupFootCss[1]) &&
-    /background:\s*var\(--ke-bg\)/.test(popupFootCss[1]));
+    /background:\s*var\(--ke-bg\)/.test(popupFootCss[1]) &&
+    /opacity:\s*1/.test(popupFootCss[1]));
   const dayToolbarCss = popCss.match(/\.ke-pop-day-toolbar\s*\{([^}]*)\}/);
   const dayPeriodCss = popCss.match(/\.ke-pop-period-select\s*\{([^}]*)\}/);
   const dayPaginationCss = popCss.match(/\.ke-pop-pagination\s*\{([^}]*)\}/);

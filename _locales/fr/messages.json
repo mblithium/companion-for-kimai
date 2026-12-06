@@ -839,7 +839,7 @@
   },
   "ui_entriesPeriod": {
     "message": "Filtrer les entrées par période",
-    "description": "Accessible label of the day/week/month period selector."
+    "description": "Accessible label of the day/week/month/year period selector."
   },
   "ui_periodDay": {
     "message": "Aujourd’hui",
@@ -853,6 +853,10 @@
     "message": "Ce mois",
     "description": "Current-month option in the entries period selector."
   },
+  "ui_periodYear": {
+    "message": "Cette année",
+    "description": "Current-year option in the entries period selector."
+  },
   "ui_weekEntriesTitle": {
     "message": "Entrées de cette semaine",
     "description": "Title of the popup view listing this week's timesheet entries."
@@ -860,6 +864,10 @@
   "ui_monthEntriesTitle": {
     "message": "Entrées de ce mois",
     "description": "Title of the popup view listing this month's timesheet entries."
+  },
+  "ui_yearEntriesTitle": {
+    "message": "Entrées de cette année",
+    "description": "Title of the popup view listing this year's timesheet entries."
   },
   "ui_noPeriodEntries": {
     "message": "Aucune entrée pour cette période.",

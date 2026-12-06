@@ -839,7 +839,7 @@
   },
   "ui_entriesPeriod": {
     "message": "Filtrar registros por período",
-    "description": "Accessible label of the day/week/month period selector."
+    "description": "Accessible label of the day/week/month/year period selector."
   },
   "ui_periodDay": {
     "message": "Hoje",
@@ -853,6 +853,10 @@
     "message": "Este mês",
     "description": "Current-month option in the entries period selector."
   },
+  "ui_periodYear": {
+    "message": "Este ano",
+    "description": "Current-year option in the entries period selector."
+  },
   "ui_weekEntriesTitle": {
     "message": "Registros desta semana",
     "description": "Title of the popup view listing this week's timesheet entries."
@@ -860,6 +864,10 @@
   "ui_monthEntriesTitle": {
     "message": "Registros deste mês",
     "description": "Title of the popup view listing this month's timesheet entries."
+  },
+  "ui_yearEntriesTitle": {
+    "message": "Registros deste ano",
+    "description": "Title of the popup view listing this year's timesheet entries."
   },
   "ui_noPeriodEntries": {
     "message": "Nenhum registro neste período.",

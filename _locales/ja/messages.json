@@ -839,7 +839,7 @@
   },
   "ui_entriesPeriod": {
     "message": "期間で記録を絞り込む",
-    "description": "Accessible label of the day/week/month period selector."
+    "description": "Accessible label of the day/week/month/year period selector."
   },
   "ui_periodDay": {
     "message": "今日",
@@ -853,6 +853,10 @@
     "message": "今月",
     "description": "Current-month option in the entries period selector."
   },
+  "ui_periodYear": {
+    "message": "今年",
+    "description": "Current-year option in the entries period selector."
+  },
   "ui_weekEntriesTitle": {
     "message": "今週の記録",
     "description": "Title of the popup view listing this week's timesheet entries."
@@ -860,6 +864,10 @@
   "ui_monthEntriesTitle": {
     "message": "今月の記録",
     "description": "Title of the popup view listing this month's timesheet entries."
+  },
+  "ui_yearEntriesTitle": {
+    "message": "今年の記録",
+    "description": "Title of the popup view listing this year's timesheet entries."
   },
   "ui_noPeriodEntries": {
     "message": "この期間の記録はありません。",
