@@ -586,7 +586,7 @@
     "description": "Cache management text (options/popup)."
   },
   "ui_cacheHint": {
-    "message": "顧客・プロジェクト・アクティビティのリスト（24 時間）と日次記録（1 時間）をこの端末に保存し、起動を速くします。",
+    "message": "顧客・プロジェクト・アクティビティのリスト（24 時間）、日次記録（1 時間）、月別頻度カレンダー（15 分）をこの端末に保存し、起動を速くします。",
     "description": "Cache management text (options/popup)."
   },
   "ui_refreshCache": {
@@ -942,6 +942,94 @@
   "ui_popupOpenTrackerFailed": {
     "message": "タイマー追跡を開けませんでした。",
     "description": "Popup text (options/popup)."
+  },
+  "ui_frequency": {
+    "message": "頻度",
+    "description": "Popup section title."
+  },
+  "ui_popupHomeSections": {
+    "message": "ポップアップのホームセクション",
+    "description": "Options section heading."
+  },
+  "ui_popupHomeSectionsHint": {
+    "message": "セクションを有効にして、ポップアップ内の順序を変更します。",
+    "description": "Options hint."
+  },
+  "ui_timeSummary": {
+    "message": "時間の概要",
+    "description": "Popup section label."
+  },
+  "ui_collapseSection": {
+    "message": "セクションを折りたたむ",
+    "description": "Accessible label for collapsing a popup section."
+  },
+  "ui_expandSection": {
+    "message": "セクションを展開",
+    "description": "Accessible label for expanding a popup section."
+  },
+  "ui_configureFrequency": {
+    "message": "頻度ウィジェットを設定",
+    "description": "Accessible label for widget settings."
+  },
+  "ui_frequencySettings": {
+    "message": "頻度ウィジェットの設定",
+    "description": "Widget settings dialog heading."
+  },
+  "ui_saveWidgetSettings": {
+    "message": "ウィジェットを保存",
+    "description": "Widget settings dialog action."
+  },
+  "ui_moveUp": {
+    "message": "上へ移動",
+    "description": "Accessible label for section ordering."
+  },
+  "ui_moveDown": {
+    "message": "下へ移動",
+    "description": "Accessible label for section ordering."
+  },
+  "ui_frequencyMetric": {
+    "message": "頻度ウィジェットの指標",
+    "description": "Options field label."
+  },
+  "ui_frequencyHours": {
+    "message": "1日あたりの時間",
+    "description": "Frequency metric option."
+  },
+  "ui_frequencyDiversity": {
+    "message": "タスクの多様性",
+    "description": "Frequency metric option."
+  },
+  "ui_previousMonth": {
+    "message": "前の月",
+    "description": "Accessible label for calendar navigation."
+  },
+  "ui_nextMonth": {
+    "message": "次の月",
+    "description": "Accessible label for calendar navigation."
+  },
+  "ui_refreshFrequency": {
+    "message": "頻度カレンダーを更新",
+    "description": "Accessible label for refreshing the widget."
+  },
+  "ui_frequencyDaily": {
+    "message": "日別頻度カレンダー",
+    "description": "Accessible label for calendar grid."
+  },
+  "ui_frequencyHoursUnit": {
+    "message": "時間",
+    "description": "Unit in frequency calendar day labels."
+  },
+  "ui_frequencyTasksUnit": {
+    "message": "タスク",
+    "description": "Unit in frequency calendar day labels."
+  },
+  "ui_less": {
+    "message": "少",
+    "description": "Low end of the frequency calendar legend."
+  },
+  "ui_more": {
+    "message": "多",
+    "description": "High end of the frequency calendar legend."
   },
   "ui_popupLoadFailed": {
     "message": "ポップアップを読み込めませんでした：$ERROR$",

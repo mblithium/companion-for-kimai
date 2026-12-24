@@ -3,7 +3,11 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  const HOME_SECTION_IDS = ['stats', 'active', 'frequency', 'newTimer', 'today', 'recent'];
+  const DEFAULT_HOME_ORDER = HOME_SECTION_IDS.slice();
   let toastTimer = null;
+  let savedFrequencyMetric = 'hours';
+  let frequencySettingsPreviousFocus = null;
   function setStatus(msg, kind) {
     const n = $('ke-opt-toast');
     clearTimeout(toastTimer);
@@ -130,6 +134,141 @@
       ? KE.uiText('ui.cacheCount', { count: keys.length })
       : KE.uiText('ui.cacheEmpty');
     $('ke-opt-cache-state').dataset.kind = '';
+  }
+
+  function normalizeHomeOrder(value) {
+    const saved = Array.isArray(value) ? value : [];
+    return saved.filter((id, index) => HOME_SECTION_IDS.includes(id) && saved.indexOf(id) === index)
+      .concat(HOME_SECTION_IDS.filter((id) => !saved.includes(id)));
+  }
+
+  function updateHomeOrderButtons() {
+    const container = $('ke-opt-home-sections');
+    const rows = Array.from(container.children || []);
+    rows.forEach((row, index) => {
+      row.querySelectorAll('[data-move]').forEach((btn) => {
+        const direction = btn.getAttribute('data-move');
+        btn.disabled = direction === 'up' ? index === 0 : index === rows.length - 1;
+      });
+    });
+  }
+
+  function fillPopupHomeOptions(settings) {
+    const container = $('ke-opt-home-sections');
+    const rows = Array.from(container.querySelectorAll('.ke-opt-home-row'));
+    const byId = new Map(rows.map((row) => [row.dataset.homeSection, row]));
+    normalizeHomeOrder(settings.popupHomeOrder || DEFAULT_HOME_ORDER).forEach((id) => {
+      const row = byId.get(id);
+      if (row) container.appendChild(row);
+    });
+    const saved = settings.popupHomeVisibility;
+    const visible = {
+      stats: true,
+      active: true,
+      frequency: false,
+      newTimer: true,
+      today: settings.hideContinueToday !== true,
+      recent: settings.hideRecents !== true,
+    };
+    if (saved && typeof saved === 'object') {
+      HOME_SECTION_IDS.forEach((id) => {
+        if (Object.prototype.hasOwnProperty.call(saved, id)) visible[id] = saved[id] !== false;
+      });
+    }
+    const checkboxIds = {
+      stats: 'ke-opt-home-stats',
+      active: 'ke-opt-home-active',
+      frequency: 'ke-opt-home-frequency',
+      newTimer: 'ke-opt-home-new-timer',
+      today: 'ke-opt-home-today',
+      recent: 'ke-opt-home-recent',
+    };
+    HOME_SECTION_IDS.forEach((id) => { $(checkboxIds[id]).checked = !!visible[id]; });
+    savedFrequencyMetric = settings.frequencyMetric === 'diversity' ? 'diversity' : 'hours';
+    $('ke-opt-frequency-metric').value = savedFrequencyMetric;
+    container.querySelectorAll('[data-move]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.ke-opt-home-row');
+        const items = Array.from(container.children || []);
+        const index = items.indexOf(row);
+        const direction = btn.getAttribute('data-move');
+        if (!row || (direction === 'up' && index <= 0) ||
+            (direction === 'down' && index < 0) || index >= items.length - 1 && direction === 'down') return;
+        if (direction === 'up') container.insertBefore(row, items[index - 1]);
+        else container.insertBefore(items[index + 1], row);
+        updateHomeOrderButtons();
+        setStatus(KE.uiText('ui.saveToApply'), '');
+      });
+    });
+    updateHomeOrderButtons();
+  }
+
+  function closeFrequencySettings(discard) {
+    const dialog = $('ke-opt-frequency-dialog');
+    if (!dialog || dialog.hidden) return;
+    if (discard) $('ke-opt-frequency-metric').value = savedFrequencyMetric;
+    dialog.hidden = true;
+    dialog.onkeydown = null;
+    if (frequencySettingsPreviousFocus && typeof frequencySettingsPreviousFocus.focus === 'function') {
+      frequencySettingsPreviousFocus.focus();
+    }
+    frequencySettingsPreviousFocus = null;
+  }
+
+  function wireFrequencySettings() {
+    const dialog = $('ke-opt-frequency-dialog');
+    const open = $('ke-opt-frequency-settings-open');
+    const metric = $('ke-opt-frequency-metric');
+    const cancel = $('ke-opt-frequency-settings-cancel');
+    const save = $('ke-opt-frequency-settings-save');
+    open.onclick = () => {
+      frequencySettingsPreviousFocus = document.activeElement;
+      metric.value = savedFrequencyMetric;
+      dialog.hidden = false;
+      dialog.onkeydown = (ev) => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          closeFrequencySettings(true);
+        } else if (ev.key === 'Tab') {
+          const focusables = [metric, cancel, save];
+          const index = focusables.indexOf(document.activeElement);
+          const next = ev.shiftKey
+            ? (index <= 0 ? focusables.length - 1 : index - 1)
+            : (index < 0 || index === focusables.length - 1 ? 0 : index + 1);
+          ev.preventDefault();
+          focusables[next].focus();
+        }
+      };
+      metric.focus();
+    };
+    cancel.onclick = () => closeFrequencySettings(true);
+    dialog.onclick = (ev) => {
+      if (ev.target === dialog) closeFrequencySettings(true);
+    };
+    save.onclick = async () => {
+      const value = metric.value === 'diversity' ? 'diversity' : 'hours';
+      await KE.saveSettings({ frequencyMetric: value });
+      savedFrequencyMetric = value;
+      metric.value = value;
+      closeFrequencySettings(false);
+      setStatus(KE.uiText('ui.settingsSaved'), 'ok');
+    };
+  }
+
+  function readPopupHomeVisibility() {
+    return {
+      stats: $('ke-opt-home-stats').checked,
+      active: $('ke-opt-home-active').checked,
+      frequency: $('ke-opt-home-frequency').checked,
+      newTimer: $('ke-opt-home-new-timer').checked,
+      today: $('ke-opt-home-today').checked,
+      recent: $('ke-opt-home-recent').checked,
+    };
+  }
+
+  function readPopupHomeOrder() {
+    const order = Array.from($('ke-opt-home-sections').children || []).map((row) => row.dataset.homeSection);
+    return order.length === HOME_SECTION_IDS.length ? order : DEFAULT_HOME_ORDER.slice();
   }
 
   function renderExtensionInfo() {
@@ -360,8 +499,8 @@
     })();
     $('ke-opt-hide-navigation').checked = !!(settings.hideNavigation || settings.hideSidebar || settings.hideHeader);
     $('ke-opt-hide-actionbar').checked = !!settings.hideActionBar;
-    $('ke-opt-hide-recent').checked = !!settings.hideRecents;
-    $('ke-opt-hide-continue').checked = !!settings.hideContinueToday;
+    fillPopupHomeOptions(settings);
+    wireFrequencySettings();
     fillShortcuts(settings.shortcuts);
     $('ke-opt-sc-enabled').checked = !settings || settings.shortcutsEnabled !== false;
     ['ke-opt-sc-default', 'ke-opt-sc-stop'].forEach((id) => {
@@ -512,8 +651,11 @@
       hideSidebar: false,
       hideActionBar: $('ke-opt-hide-actionbar').checked,
       hideHeader: false,
-      hideRecents: $('ke-opt-hide-recent').checked,
-      hideContinueToday: $('ke-opt-hide-continue').checked,
+      hideRecents: !readPopupHomeVisibility().recent,
+      hideContinueToday: !readPopupHomeVisibility().today,
+      popupHomeOrder: readPopupHomeOrder(),
+      popupHomeVisibility: readPopupHomeVisibility(),
+      frequencyMetric: $('ke-opt-frequency-metric').value === 'diversity' ? 'diversity' : 'hours',
       keLocale: localeSel.value,
     });
     await KE.setLocale(uiLocaleSel.value);

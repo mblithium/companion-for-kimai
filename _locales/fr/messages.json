@@ -586,7 +586,7 @@
     "description": "Cache management text (options/popup)."
   },
   "ui_cacheHint": {
-    "message": "Les listes clients/projets/activités (24 h) et les journaux (1 h) sont enregistrés sur cet appareil pour un démarrage rapide.",
+    "message": "Les listes clients/projets/activités (24 h), les journaux (1 h) et le calendrier de fréquence par mois (15 min) sont enregistrés sur cet appareil pour un démarrage rapide.",
     "description": "Cache management text (options/popup)."
   },
   "ui_refreshCache": {
@@ -942,6 +942,94 @@
   "ui_popupOpenTrackerFailed": {
     "message": "Impossible d’ouvrir le suivi du minuteur.",
     "description": "Popup text (options/popup)."
+  },
+  "ui_frequency": {
+    "message": "Fréquence",
+    "description": "Popup section title."
+  },
+  "ui_popupHomeSections": {
+    "message": "Sections de l’accueil du popup",
+    "description": "Options section heading."
+  },
+  "ui_popupHomeSectionsHint": {
+    "message": "Activez les sections et modifiez leur ordre dans le popup.",
+    "description": "Options hint."
+  },
+  "ui_timeSummary": {
+    "message": "Résumé du temps",
+    "description": "Popup section label."
+  },
+  "ui_collapseSection": {
+    "message": "Réduire la section",
+    "description": "Accessible label for collapsing a popup section."
+  },
+  "ui_expandSection": {
+    "message": "Développer la section",
+    "description": "Accessible label for expanding a popup section."
+  },
+  "ui_configureFrequency": {
+    "message": "Configurer le widget Fréquence",
+    "description": "Accessible label for widget settings."
+  },
+  "ui_frequencySettings": {
+    "message": "Paramètres du widget Fréquence",
+    "description": "Widget settings dialog heading."
+  },
+  "ui_saveWidgetSettings": {
+    "message": "Enregistrer le widget",
+    "description": "Widget settings dialog action."
+  },
+  "ui_moveUp": {
+    "message": "Déplacer vers le haut",
+    "description": "Accessible label for section ordering."
+  },
+  "ui_moveDown": {
+    "message": "Déplacer vers le bas",
+    "description": "Accessible label for section ordering."
+  },
+  "ui_frequencyMetric": {
+    "message": "Mesure du widget de fréquence",
+    "description": "Options field label."
+  },
+  "ui_frequencyHours": {
+    "message": "Heures par jour",
+    "description": "Frequency metric option."
+  },
+  "ui_frequencyDiversity": {
+    "message": "Diversité des tâches",
+    "description": "Frequency metric option."
+  },
+  "ui_previousMonth": {
+    "message": "Mois précédent",
+    "description": "Accessible label for calendar navigation."
+  },
+  "ui_nextMonth": {
+    "message": "Mois suivant",
+    "description": "Accessible label for calendar navigation."
+  },
+  "ui_refreshFrequency": {
+    "message": "Actualiser le calendrier de fréquence",
+    "description": "Accessible label for refreshing the widget."
+  },
+  "ui_frequencyDaily": {
+    "message": "Calendrier de fréquence quotidienne",
+    "description": "Accessible label for calendar grid."
+  },
+  "ui_frequencyHoursUnit": {
+    "message": "heures",
+    "description": "Unit in frequency calendar day labels."
+  },
+  "ui_frequencyTasksUnit": {
+    "message": "tâches",
+    "description": "Unit in frequency calendar day labels."
+  },
+  "ui_less": {
+    "message": "Moins",
+    "description": "Low end of the frequency calendar legend."
+  },
+  "ui_more": {
+    "message": "Plus",
+    "description": "High end of the frequency calendar legend."
   },
   "ui_popupLoadFailed": {
     "message": "Impossible de charger le popup : $ERROR$",

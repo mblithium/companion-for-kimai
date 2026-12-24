@@ -775,12 +775,19 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     popEls['ke-pop-recent-toggle'].getAttribute('aria-expanded') === 'true');
   popEls['ke-pop-today-toggle'].onclick();
   check('clicking again recollapses', popEls['ke-pop-today'].hidden === true);
+  await sleep(20);
+  check('section collapse choices persist in settings',
+    stored.keSettings.popupHomeCollapsed.today === true &&
+    stored.keSettings.popupHomeCollapsed.recent === false &&
+    stored.keSettings.popupHomeCollapsed.newTimer === true,
+    stored.keSettings.popupHomeCollapsed);
   eval(POP_SRC);
   await sleep(500);
-  check('boot always starts collapsed', popEls['ke-pop-today'].hidden === true &&
-    popEls['ke-pop-recent'].hidden === true &&
+  check('popup restores saved collapsed state', popEls['ke-pop-today'].hidden === true &&
+    popEls['ke-pop-recent'].hidden === false &&
     popEls['ke-pop-today-toggle'].getAttribute('aria-expanded') === 'false' &&
-    popEls['ke-pop-recent-toggle'].getAttribute('aria-expanded') === 'false');
+    popEls['ke-pop-recent-toggle'].getAttribute('aria-expanded') === 'true' &&
+    popEls['ke-pop-new-body'].hidden === true);
   stored.keSettings.defaultTimer = { customer: '20', project: '200', activity: '1655', tags: ['Alexander'] };
   stored.keSettings.draftEnabled = true;
   eval(POP_SRC);
@@ -1184,8 +1191,9 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   popStopBtn.fire('click');
   await sleep(200);
   check('popup stops active', stoppedIds.join(',') === '801', stoppedIds);
-  check('New timer opens after stopping last timer', popEls['ke-pop-new-body'].hidden === false &&
-    popEls['ke-pop-new-toggle'].getAttribute('aria-expanded') === 'true');
+  check('New timer keeps saved collapsed state after stopping last timer',
+    popEls['ke-pop-new-body'].hidden === true &&
+    popEls['ke-pop-new-toggle'].getAttribute('aria-expanded') === 'false');
   check('popup stop uses temporary toast',
     popEls['ke-pop-toast'].textContent === 'Timer parado!' &&
     popEls['ke-pop-toast'].hidden === false &&
@@ -1439,8 +1447,12 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   check('GNOME removes listener on theme switch', gnomeListenerRemoved && stubBsTheme === 'dark');
   delete global.matchMedia;
   storedLocal.keCacheX = { at: Date.now(), data: [] };
+  storedLocal['keCacheFrequency_2026-12'] = { at: Date.now(), data: { days: {} } };
   storedLocal.keApiToken = 'tok123';
-  check('cacheClear counts and preserves', (await KE.cacheClear()) >= 1 && !('keCacheX' in storedLocal) && storedLocal.keApiToken === 'tok123', Object.keys(storedLocal));
+  check('cacheClear removes standard and monthly caches',
+    (await KE.cacheClear()) >= 2 && !('keCacheX' in storedLocal) &&
+    !('keCacheFrequency_2026-12' in storedLocal) && storedLocal.keApiToken === 'tok123',
+    Object.keys(storedLocal));
   Object.keys(storedLocal).forEach((k) => delete storedLocal[k]);
   storedLocal.keApiToken = 'popup-token';
   failMode = 'auth';
@@ -2237,11 +2249,15 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     msg('fr', 'ui_publisher') === 'Éditeur' && msg('ro', 'ui_publisher') === 'Publicant');
   const toast = popEls['ke-opt-toast'];
   const toastShown = () => toast.hidden === false && toast.classList.contains('ke-show');
-  check('Interface starts with options unchecked',
+  check('Popup section defaults and widget toggle',
     popEls['ke-opt-hide-navigation'].checked === false &&
     popEls['ke-opt-hide-actionbar'].checked === false &&
-    popEls['ke-opt-hide-recent'].checked === false &&
-    popEls['ke-opt-hide-continue'].checked === false);
+    popEls['ke-opt-home-stats'].checked === true &&
+    popEls['ke-opt-home-active'].checked === true &&
+    popEls['ke-opt-home-frequency'].checked === false &&
+    popEls['ke-opt-home-new-timer'].checked === true &&
+    popEls['ke-opt-home-recent'].checked === true &&
+    popEls['ke-opt-home-today'].checked === true);
   popEls['ke-opt-sc-default'].value = 'X';
   popEls['ke-opt-sc-reset'].fire('click');
   await sleep(20);
@@ -2275,8 +2291,26 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   popEls['ke-opt-url'].value = 'https://kimai.exemplo';
   popEls['ke-opt-hide-navigation'].checked = true;
   popEls['ke-opt-hide-actionbar'].checked = true;
-  popEls['ke-opt-hide-recent'].checked = true;
-  popEls['ke-opt-hide-continue'].checked = true;
+  popEls['ke-opt-home-stats'].checked = false;
+  popEls['ke-opt-home-active'].checked = true;
+  popEls['ke-opt-home-frequency'].checked = true;
+  popEls['ke-opt-home-new-timer'].checked = false;
+  popEls['ke-opt-home-recent'].checked = false;
+  popEls['ke-opt-home-today'].checked = false;
+  const frequencyDialogHtml = fs.readFileSync(path.join(ROOT, 'src/options/options.html'), 'utf8');
+  check('frequency dialog cancel uses root translation key',
+    /id="ke-opt-frequency-settings-cancel"[^>]*data-ke-i18n="cancel"/.test(frequencyDialogHtml) &&
+    KE.T.cancel === 'Cancelar');
+  popEls['ke-opt-frequency-settings-open'].fire('click');
+  check('frequency gear opens its settings dialog',
+    popEls['ke-opt-frequency-dialog'].hidden === false &&
+    popEls['ke-opt-frequency-metric'].value === 'hours');
+  popEls['ke-opt-frequency-metric'].value = 'diversity';
+  popEls['ke-opt-frequency-settings-save'].fire('click');
+  await sleep(20);
+  check('frequency widget setting saves from dialog',
+    popEls['ke-opt-frequency-dialog'].hidden === true &&
+    stored.keSettings.frequencyMetric === 'diversity');
   popEls['ke-opt-save'].fire('click');
   await sleep(100);
   check('valid save uses toast', toastShown() && toast.textContent === 'Configurações salvas.', toast.textContent);
@@ -2311,7 +2345,12 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   check('save persists Interface options', stored.keSettings.hideNavigation === true &&
     stored.keSettings.hideActionBar === true && stored.keSettings.hideSidebar === false &&
     stored.keSettings.hideHeader === false && stored.keSettings.hideRecents === true &&
-    stored.keSettings.hideContinueToday === true, stored.keSettings);
+    stored.keSettings.hideContinueToday === true &&
+    stored.keSettings.frequencyMetric === 'diversity' &&
+    stored.keSettings.popupHomeOrder.join(',') === 'stats,active,frequency,newTimer,today,recent' &&
+    stored.keSettings.popupHomeVisibility.stats === false &&
+    stored.keSettings.popupHomeVisibility.frequency === true &&
+    stored.keSettings.popupHomeVisibility.newTimer === false, stored.keSettings);
   const prevPopupSettings = stored.keSettings;
   stored.keSettings = { kimaiBaseUrl: 'https://kimai.exemplo', hideRecents: true, hideContinueToday: true };
   storedLocal.keApiToken = 'popup-token';
@@ -2325,6 +2364,52 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   await sleep(500);
   check('popup shows sections by default', popEls['ke-pop-today-sec'].hidden === false &&
     popEls['ke-pop-recent-sec'].hidden === false);
+  const frequencyToday = KE.todayKey();
+  const popupFrequencyHtml = fs.readFileSync(path.join(ROOT, 'src/popup/popup.html'), 'utf8');
+  check('frequency month controls are inside the collapsible widget body',
+    /id="ke-pop-frequency-body">[\s\S]*id="ke-pop-frequency-prev"[\s\S]*id="ke-pop-frequency-next"[\s\S]*id="ke-pop-frequency-refresh"/.test(popupFrequencyHtml));
+  const frequencyYear = Number(frequencyToday.slice(0, 4));
+  const frequencyMonthNumber = Number(frequencyToday.slice(5, 7));
+  rangeStub = [
+    { id: 7401, project: { id: 200 }, activity: { id: 1655 }, begin: frequencyToday + 'T08:00:00', end: frequencyToday + 'T09:00:00', duration: 3600, description: 'Demanda A' },
+    { id: 7402, project: { id: 200 }, activity: { id: 1655 }, begin: frequencyToday + 'T09:00:00', end: frequencyToday + 'T10:00:00', duration: 3600, description: 'Demanda B' },
+    { id: 7403, project: { id: 200 }, activity: { id: 1655 }, begin: frequencyToday + 'T10:00:00', end: frequencyToday + 'T11:00:00', duration: 3600, description: 'Demanda A' },
+  ];
+  stored.keSettings = {
+    kimaiBaseUrl: 'https://kimai.exemplo',
+    frequencyMetric: 'diversity',
+    popupHomeOrder: ['active', 'frequency', 'stats', 'newTimer', 'today', 'recent'],
+    popupHomeVisibility: { frequency: true },
+  };
+  eval(POP_SRC);
+  await sleep(500);
+  const frequencyKey = 'keCacheFrequency_' + frequencyYear + '-' + String(frequencyMonthNumber).padStart(2, '0');
+  const frequencyCells = findAll(popEls['ke-pop-frequency-grid'], 'ke-pop-frequency-day');
+  const frequencyTodayCell = frequencyCells.find((cell) => cell.dataset.day === frequencyToday);
+  check('frequency calendar opens on current month',
+    popEls['ke-pop-frequency-month'].textContent.includes(String(frequencyYear)) &&
+    frequencyTodayCell && frequencyTodayCell.dataset.level === '2');
+  check('frequency widget collapses and expands',
+    popEls['ke-pop-frequency-body'].hidden === false);
+  popEls['ke-pop-frequency-toggle'].fire('click');
+  check('frequency calendar collapse hides its content',
+    popEls['ke-pop-frequency-body'].hidden === true &&
+    popEls['ke-pop-frequency-toggle'].getAttribute('aria-expanded') === 'false');
+  popEls['ke-pop-frequency-toggle'].fire('click');
+  check('frequency calendar expands on demand',
+    popEls['ke-pop-frequency-body'].hidden === false &&
+    popEls['ke-pop-frequency-toggle'].getAttribute('aria-expanded') === 'true');
+  check('frequency cache stores monthly hours and distinct tasks',
+    !!storedLocal[frequencyKey] &&
+    storedLocal[frequencyKey].data.days[frequencyToday].seconds === 10800 &&
+    storedLocal[frequencyKey].data.days[frequencyToday].tasks.length === 2);
+  const frequencyFetches = fetchCounts.range || 0;
+  const frequencyRefresh = popEls['ke-pop-frequency-refresh'].onclick();
+  check('same-month refresh keeps the current calendar visible',
+    findAll(popEls['ke-pop-frequency-grid'], 'ke-pop-frequency-day').length > 0 &&
+    findAll(popEls['ke-pop-frequency-grid'], 'ke-pop-frequency-loading').length === 0);
+  await frequencyRefresh;
+  check('frequency refresh forces a new monthly request', (fetchCounts.range || 0) > frequencyFetches);
   stored.keSettings = prevPopupSettings;
   check('toast lasts 5 seconds', delays.includes(5000), delays.slice(-5));
   global.setTimeout = origSetTimeout;

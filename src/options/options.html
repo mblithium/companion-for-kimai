@@ -115,15 +115,71 @@
       </label>
       <h3 data-ke-i18n="ui.plugin">Plugin</h3>
       <p class="ke-opt-hint" data-ke-i18n="ui.pluginHint">Personalize as seções exibidas no popup da extensão.</p>
-      <label class="ke-opt-check">
-        <input type="checkbox" id="ke-opt-hide-recent">
-        <span data-ke-i18n="ui.hideRecents">Ocultar seção Recentes</span>
-      </label>
-      <label class="ke-opt-check">
-        <input type="checkbox" id="ke-opt-hide-continue">
-        <span data-ke-i18n="ui.hideContinueToday">Ocultar seção Continuar de hoje</span>
-      </label>
+      <h3 data-ke-i18n="ui.popupHomeSections">Seções da tela inicial</h3>
+      <p class="ke-opt-hint" data-ke-i18n="ui.popupHomeSectionsHint">Ative as seções e ajuste sua ordem no popup.</p>
+      <div id="ke-opt-home-sections" class="ke-opt-home-sections">
+        <div class="ke-opt-home-row" data-home-section="stats">
+          <label class="ke-opt-check"><input type="checkbox" id="ke-opt-home-stats"><span data-ke-i18n="ui.timeSummary">Resumo de tempo</span></label>
+          <span class="ke-opt-home-order">
+            <button type="button" class="ke-opt-move" data-move="up" aria-label="Mover para cima" data-ke-i18n-aria-label="ui.moveUp">↑</button>
+            <button type="button" class="ke-opt-move" data-move="down" aria-label="Mover para baixo" data-ke-i18n-aria-label="ui.moveDown">↓</button>
+          </span>
+        </div>
+        <div class="ke-opt-home-row" data-home-section="active">
+          <label class="ke-opt-check"><input type="checkbox" id="ke-opt-home-active"><span data-ke-i18n="ui.activeSection">Timers ativos</span></label>
+          <span class="ke-opt-home-order">
+            <button type="button" class="ke-opt-move" data-move="up" aria-label="Mover para cima" data-ke-i18n-aria-label="ui.moveUp">↑</button>
+            <button type="button" class="ke-opt-move" data-move="down" aria-label="Mover para baixo" data-ke-i18n-aria-label="ui.moveDown">↓</button>
+          </span>
+        </div>
+        <div class="ke-opt-home-row" data-home-section="frequency">
+          <label class="ke-opt-check"><input type="checkbox" id="ke-opt-home-frequency"><span data-ke-i18n="ui.frequency">Frequência</span></label>
+          <span class="ke-opt-home-order">
+            <button type="button" id="ke-opt-frequency-settings-open" class="ke-opt-move ke-opt-settings" aria-label="Configurar widget Frequência" title="Configurar widget Frequência" data-ke-i18n-aria-label="ui.configureFrequency" data-ke-i18n-title="ui.configureFrequency" aria-haspopup="dialog" aria-controls="ke-opt-frequency-dialog">⚙</button>
+            <button type="button" class="ke-opt-move" data-move="up" aria-label="Mover para cima" data-ke-i18n-aria-label="ui.moveUp">↑</button>
+            <button type="button" class="ke-opt-move" data-move="down" aria-label="Mover para baixo" data-ke-i18n-aria-label="ui.moveDown">↓</button>
+          </span>
+        </div>
+        <div class="ke-opt-home-row" data-home-section="newTimer">
+          <label class="ke-opt-check"><input type="checkbox" id="ke-opt-home-new-timer"><span data-ke-i18n="ui.newTimer">Novo timer</span></label>
+          <span class="ke-opt-home-order">
+            <button type="button" class="ke-opt-move" data-move="up" aria-label="Mover para cima" data-ke-i18n-aria-label="ui.moveUp">↑</button>
+            <button type="button" class="ke-opt-move" data-move="down" aria-label="Mover para baixo" data-ke-i18n-aria-label="ui.moveDown">↓</button>
+          </span>
+        </div>
+        <div class="ke-opt-home-row" data-home-section="today">
+          <label class="ke-opt-check"><input type="checkbox" id="ke-opt-home-today"><span data-ke-i18n="ui.continueToday">Continuar de hoje</span></label>
+          <span class="ke-opt-home-order">
+            <button type="button" class="ke-opt-move" data-move="up" aria-label="Mover para cima" data-ke-i18n-aria-label="ui.moveUp">↑</button>
+            <button type="button" class="ke-opt-move" data-move="down" aria-label="Mover para baixo" data-ke-i18n-aria-label="ui.moveDown">↓</button>
+          </span>
+        </div>
+        <div class="ke-opt-home-row" data-home-section="recent">
+          <label class="ke-opt-check"><input type="checkbox" id="ke-opt-home-recent"><span data-ke-i18n="ui.recent">Recentes</span></label>
+          <span class="ke-opt-home-order">
+            <button type="button" class="ke-opt-move" data-move="up" aria-label="Mover para cima" data-ke-i18n-aria-label="ui.moveUp">↑</button>
+            <button type="button" class="ke-opt-move" data-move="down" aria-label="Mover para baixo" data-ke-i18n-aria-label="ui.moveDown">↓</button>
+          </span>
+        </div>
+      </div>
     </section>
+
+    <div id="ke-opt-frequency-dialog" class="ke-opt-dialog" role="dialog" aria-modal="true" aria-labelledby="ke-opt-frequency-dialog-title" tabindex="-1" hidden>
+      <div class="ke-opt-dialog-panel">
+        <h2 id="ke-opt-frequency-dialog-title" data-ke-i18n="ui.frequencySettings">Configurações do widget Frequência</h2>
+        <label class="ke-opt-field">
+          <span data-ke-i18n="ui.frequencyMetric">Métrica do widget de frequência</span>
+          <select id="ke-opt-frequency-metric">
+            <option value="hours" data-ke-i18n="ui.frequencyHours">Horas por dia</option>
+            <option value="diversity" data-ke-i18n="ui.frequencyDiversity">Diversificação de tarefas</option>
+          </select>
+        </label>
+        <div class="ke-opt-dialog-actions">
+          <button type="button" id="ke-opt-frequency-settings-cancel" class="ke-opt-btn" data-ke-i18n="cancel">Cancelar</button>
+          <button type="button" id="ke-opt-frequency-settings-save" class="ke-opt-btn ke-opt-btn-primary" data-ke-i18n="ui.saveWidgetSettings">Salvar widget</button>
+        </div>
+      </div>
+    </div>
 
     <section class="ke-opt-card" id="ke-opt-draft-card">
       <h2 data-ke-i18n="ui.draft">Rascunho</h2>

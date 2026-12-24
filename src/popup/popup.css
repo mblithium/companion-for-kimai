@@ -125,6 +125,109 @@ button:disabled { cursor: default; }
 }
 .ke-pop-day-row { align-items: center; }
 .ke-pop-day-row .ke-pop-timer-sub { overflow-wrap: anywhere; }
+.ke-pop-home-layout { display: flex; flex-direction: column; }
+.ke-pop-frequency-head { gap: 6px; flex-wrap: wrap; }
+.ke-pop-frequency-head h2 { margin: 0; }
+.ke-pop-frequency-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.ke-pop-frequency-controls strong {
+  min-width: 105px;
+  text-align: center;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.ke-pop-frequency-controls .ke-pop-iconbtn {
+  min-width: 26px;
+  padding: 1px 5px;
+  line-height: 1.4;
+}
+.ke-pop-frequency-controls .ke-pop-refresh { padding: 1px 5px; }
+.ke-pop-frequency-weekdays,
+.ke-pop-frequency-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  gap: 4px;
+}
+.ke-pop-frequency-weekdays { margin: 0 0 4px; }
+.ke-pop-frequency-grid .ke-pop-empty { grid-column: 1 / -1; }
+.ke-pop-frequency-loading {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.ke-pop-frequency-weekdays span {
+  width: 32px;
+  text-align: center;
+  font-size: 10px;
+  opacity: 0.65;
+}
+.ke-pop-frequency-day,
+.ke-pop-frequency-empty {
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border-radius: 5px;
+}
+.ke-pop-frequency-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ke-border);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ke-pop-frequency-day::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: inherit;
+  background: var(--ke-green);
+  opacity: 0;
+}
+.ke-pop-frequency-day > span { position: relative; z-index: 1; }
+.ke-pop-frequency-day[data-level="1"]::before { opacity: 0.16; }
+.ke-pop-frequency-day[data-level="2"]::before { opacity: 0.34; }
+.ke-pop-frequency-day[data-level="3"]::before { opacity: 0.58; }
+.ke-pop-frequency-day[data-level="4"]::before { opacity: 0.9; }
+.ke-pop-frequency-day[data-level="4"] {
+  background: var(--ke-green);
+  color: var(--ke-on-green);
+  font-weight: 700;
+}
+.ke-pop-frequency-day.ke-today { border: 2px solid var(--ke-green); }
+.ke-pop-frequency-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 10px;
+  opacity: 0.75;
+}
+.ke-pop-frequency-scale { display: inline-flex; gap: 2px; }
+.ke-pop-frequency-scale i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ke-border);
+  border-radius: 2px;
+  background: var(--ke-green);
+}
+.ke-pop-frequency-scale i[data-level="0"] { opacity: 0; }
+.ke-pop-frequency-scale i[data-level="1"] { opacity: 0.16; }
+.ke-pop-frequency-scale i[data-level="2"] { opacity: 0.34; }
+.ke-pop-frequency-scale i[data-level="3"] { opacity: 0.58; }
+.ke-pop-frequency-scale i[data-level="4"] { opacity: 0.9; }
 .ke-pop-day-heading {
   margin: 12px 0 6px;
   padding-bottom: 4px;

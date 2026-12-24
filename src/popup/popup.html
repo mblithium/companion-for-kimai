@@ -55,25 +55,52 @@
 
   <main id="ke-pop-main" hidden>
     <div id="ke-pop-home-view">
+    <div id="ke-pop-home-layout">
     <section class="ke-pop-sec ke-pop-stats" id="ke-pop-stats-sec">
-      <div class="ke-pop-stats-row">
-        <div class="ke-pop-stat">
-          <span class="ke-pop-stats-label" data-ke-i18n="ui.statsToday">Hoje</span>
-          <strong id="ke-pop-stats-today">–</strong>
-        </div>
-        <div class="ke-pop-stat">
-          <span class="ke-pop-stats-label" data-ke-i18n="ui.statsWeek">Semana</span>
-          <strong id="ke-pop-stats-week">–</strong>
+      <h2><button id="ke-pop-stats-toggle" class="ke-pop-section-toggle" type="button" aria-expanded="true" aria-controls="ke-pop-stats-body"><span data-ke-i18n="ui.timeSummary">Resumo de tempo</span> <span class="ke-pop-section-chevron" aria-hidden="true">⌄</span></button></h2>
+      <div id="ke-pop-stats-body">
+        <div class="ke-pop-stats-row">
+          <div class="ke-pop-stat">
+            <span class="ke-pop-stats-label" data-ke-i18n="ui.statsToday">Hoje</span>
+            <strong id="ke-pop-stats-today">–</strong>
+          </div>
+          <div class="ke-pop-stat">
+            <span class="ke-pop-stats-label" data-ke-i18n="ui.statsWeek">Semana</span>
+            <strong id="ke-pop-stats-week">–</strong>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="ke-pop-sec">
-      <h2 id="ke-pop-active-title" data-ke-i18n="ui.activeSection">Rodando agora</h2>
-      <div id="ke-pop-active"></div>
+    <section class="ke-pop-sec" id="ke-pop-active-sec">
+      <h2><button id="ke-pop-active-toggle" class="ke-pop-section-toggle" type="button" aria-expanded="true" aria-controls="ke-pop-active-body"><span id="ke-pop-active-title" data-ke-i18n="ui.activeSection">Rodando agora</span> <span class="ke-pop-section-chevron" aria-hidden="true">⌄</span></button></h2>
+      <div id="ke-pop-active-body"><div id="ke-pop-active"></div></div>
     </section>
 
-    <section class="ke-pop-sec">
+    <section class="ke-pop-sec ke-pop-frequency" id="ke-pop-frequency-sec" hidden>
+      <div class="ke-pop-sec-head ke-pop-frequency-head">
+        <h2><button id="ke-pop-frequency-toggle" class="ke-pop-section-toggle" type="button" aria-expanded="true" aria-controls="ke-pop-frequency-body"><span data-ke-i18n="ui.frequency">Frequência</span> <span class="ke-pop-section-chevron" aria-hidden="true">⌄</span></button></h2>
+      </div>
+      <div id="ke-pop-frequency-body">
+        <div class="ke-pop-frequency-controls">
+          <button id="ke-pop-frequency-prev" class="ke-pop-iconbtn" type="button" aria-label="Mês anterior" data-ke-i18n-aria-label="ui.previousMonth">‹</button>
+          <strong id="ke-pop-frequency-month"></strong>
+          <button id="ke-pop-frequency-next" class="ke-pop-iconbtn" type="button" aria-label="Próximo mês" data-ke-i18n-aria-label="ui.nextMonth">›</button>
+          <button id="ke-pop-frequency-refresh" class="ke-pop-refresh" type="button" aria-label="Atualizar frequência" title="Atualizar frequência" data-ke-i18n-aria-label="ui.refreshFrequency" data-ke-i18n-title="ui.refreshFrequency">⟳</button>
+        </div>
+        <div id="ke-pop-frequency-weekdays" class="ke-pop-frequency-weekdays" aria-hidden="true"></div>
+        <div id="ke-pop-frequency-grid" class="ke-pop-frequency-grid" role="list" aria-label="Frequência diária" data-ke-i18n-aria-label="ui.frequencyDaily"></div>
+        <div class="ke-pop-frequency-legend">
+          <span data-ke-i18n="ui.less">Menos</span>
+          <span class="ke-pop-frequency-scale" aria-hidden="true">
+            <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
+          </span>
+          <span data-ke-i18n="ui.more">Mais</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="ke-pop-sec" id="ke-pop-new-sec">
       <div class="ke-pop-sec-head">
         <h2><button id="ke-pop-new-toggle" class="ke-pop-section-toggle" type="button" aria-expanded="true" aria-controls="ke-pop-new-body"><span data-ke-i18n="ui.newTimer">Novo timer</span> <span class="ke-pop-section-chevron" aria-hidden="true">⌄</span></button></h2>
         <button id="ke-pop-refresh-catalog" class="ke-pop-refresh" type="button" title="Atualizar listas" data-ke-i18n-title="ui.refreshCatalog" data-ke-i18n-aria-label="ui.refreshCatalog">⟳</button>
@@ -130,6 +157,7 @@
       <div id="ke-pop-recent"></div>
     </section>
 
+    </div>
     </div>
 
     <section id="ke-pop-day-view" class="ke-pop-sec" hidden>

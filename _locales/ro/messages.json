@@ -586,7 +586,7 @@
     "description": "Cache management text (options/popup)."
   },
   "ui_cacheHint": {
-    "message": "Listele de clienți/proiecte/activități (24h) și pontajele zilnice (1h) sunt salvate pe acest dispozitiv pentru pornire rapidă.",
+    "message": "Listele de clienți/proiecte/activități (24h), pontajele zilnice (1h) și calendarul de frecvență pe lună (15 min) sunt salvate pe acest dispozitiv pentru pornire rapidă.",
     "description": "Cache management text (options/popup)."
   },
   "ui_refreshCache": {
@@ -942,6 +942,94 @@
   "ui_popupOpenTrackerFailed": {
     "message": "Nu s-a putut deschide urmărirea cronometrului.",
     "description": "Popup text (options/popup)."
+  },
+  "ui_frequency": {
+    "message": "Frecvență",
+    "description": "Popup section title."
+  },
+  "ui_popupHomeSections": {
+    "message": "Secțiunile din ecranul principal al popup-ului",
+    "description": "Options section heading."
+  },
+  "ui_popupHomeSectionsHint": {
+    "message": "Activează secțiunile și schimbă ordinea lor în popup.",
+    "description": "Options hint."
+  },
+  "ui_timeSummary": {
+    "message": "Sumar de timp",
+    "description": "Popup section label."
+  },
+  "ui_collapseSection": {
+    "message": "Restrânge secțiunea",
+    "description": "Accessible label for collapsing a popup section."
+  },
+  "ui_expandSection": {
+    "message": "Extinde secțiunea",
+    "description": "Accessible label for expanding a popup section."
+  },
+  "ui_configureFrequency": {
+    "message": "Configurează widgetul Frecvență",
+    "description": "Accessible label for widget settings."
+  },
+  "ui_frequencySettings": {
+    "message": "Setările widgetului Frecvență",
+    "description": "Widget settings dialog heading."
+  },
+  "ui_saveWidgetSettings": {
+    "message": "Salvează widgetul",
+    "description": "Widget settings dialog action."
+  },
+  "ui_moveUp": {
+    "message": "Mută în sus",
+    "description": "Accessible label for section ordering."
+  },
+  "ui_moveDown": {
+    "message": "Mută în jos",
+    "description": "Accessible label for section ordering."
+  },
+  "ui_frequencyMetric": {
+    "message": "Metrica widgetului de frecvență",
+    "description": "Options field label."
+  },
+  "ui_frequencyHours": {
+    "message": "Ore pe zi",
+    "description": "Frequency metric option."
+  },
+  "ui_frequencyDiversity": {
+    "message": "Diversitatea sarcinilor",
+    "description": "Frequency metric option."
+  },
+  "ui_previousMonth": {
+    "message": "Luna anterioară",
+    "description": "Accessible label for calendar navigation."
+  },
+  "ui_nextMonth": {
+    "message": "Luna următoare",
+    "description": "Accessible label for calendar navigation."
+  },
+  "ui_refreshFrequency": {
+    "message": "Reîmprospătează calendarul de frecvență",
+    "description": "Accessible label for refreshing the widget."
+  },
+  "ui_frequencyDaily": {
+    "message": "Calendar de frecvență zilnică",
+    "description": "Accessible label for calendar grid."
+  },
+  "ui_frequencyHoursUnit": {
+    "message": "ore",
+    "description": "Unit in frequency calendar day labels."
+  },
+  "ui_frequencyTasksUnit": {
+    "message": "sarcini",
+    "description": "Unit in frequency calendar day labels."
+  },
+  "ui_less": {
+    "message": "Mai puțin",
+    "description": "Low end of the frequency calendar legend."
+  },
+  "ui_more": {
+    "message": "Mai mult",
+    "description": "High end of the frequency calendar legend."
   },
   "ui_popupLoadFailed": {
     "message": "Nu s-a putut încărca popup-ul: $ERROR$",

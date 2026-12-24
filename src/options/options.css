@@ -46,6 +46,38 @@ body {
 .ke-opt-radio input { margin-top: 3px; }
 .ke-opt-check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; font-size: 13px; cursor: pointer; }
 .ke-opt-check input { margin-top: 3px; }
+.ke-opt-home-sections { display: flex; flex-direction: column; gap: 4px; }
+.ke-opt-home-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ke-opt-home-row .ke-opt-check { flex: 1; margin-top: 4px; }
+.ke-opt-home-order { display: inline-flex; gap: 4px; }
+.ke-opt-move {
+  width: 28px; height: 26px; padding: 0;
+  border: 1px solid var(--ke-border); border-radius: 5px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.ke-opt-move:disabled { opacity: 0.35; cursor: default; }
+.ke-opt-settings { font-size: 15px; }
+.ke-opt-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.ke-opt-dialog-panel {
+  width: min(420px, 100%);
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--ke-border);
+  border-radius: 10px;
+  background: var(--ke-surface);
+  color: var(--ke-text);
+  box-shadow: 0 12px 36px var(--ke-shadow);
+}
+.ke-opt-dialog-panel h2 { margin: 0 0 16px; font-size: 15px; }
+.ke-opt-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 #ke-opt-token-wrap { margin-top: 10px; }
 .ke-opt-shortcut { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
 .ke-opt-shortcut > span { flex: 1; }

@@ -5,6 +5,7 @@
   KE.CACHE_TTL = {
     catalog: 24 * 3600 * 1000,
     today: 3600 * 1000,
+    frequency: 15 * 60 * 1000,
   };
 
   KE.cacheGet = async function (key) {

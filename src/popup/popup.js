@@ -11,6 +11,14 @@
   let confirmCloser = null;
   let popupMainHeightHeld = false;
   let popupMainPreviousMinHeight = '';
+  const HOME_SECTION_IDS = ['stats', 'active', 'frequency', 'newTimer', 'today', 'recent'];
+  const DEFAULT_HOME_ORDER = HOME_SECTION_IDS.slice();
+  const FREQUENCY_PAGE_SIZE = 1000;
+  let homeCollapsedSettings = {};
+  let homeCollapseSave = Promise.resolve();
+  let frequencyMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let frequencyLoadSequence = 0;
+  let renderedFrequencyMonthKey = '';
 
   function holdPopupHeight() {
     if (popupMainHeightHeld || !ui.main || ui.main.hidden ||
@@ -198,7 +206,6 @@
 
   async function refreshActive() {
     KE.state.active = await KE.fetchActiveTimesheets();
-    setNewTimerCollapsed(KE.state.active.length > 0);
     ui.active.replaceChildren();
     if (!KE.state.active.length) {
       const empty = document.createElement('div');
@@ -248,6 +255,7 @@
         try {
           await KE.apiPatch('/api/timesheets/' + encodeURIComponent(t.id) + '/stop');
           setStatus(KE.T.stoppedOk, 'ok');
+          await invalidateFrequencyMonth(t.begin);
           await refresh();
           await KE.reloadKimaiTabs(kimaiBase);
         } catch (e) {
@@ -265,6 +273,7 @@
       edit.setAttribute('aria-label', KE.T.edit);
       edit.addEventListener('click', () => {
         openTimesheetEdit(row, t, async () => refreshActive(), async () => {
+          await invalidateFrequencyMonth(t.begin);
           await KE.localRemove(['keCacheToday', 'keCacheRecent']);
           await refresh();
           await KE.reloadKimaiTabs(kimaiBase);
@@ -449,17 +458,95 @@
     if (!ui || !ui.newTimerBody || !ui.newTimerToggle) return;
     ui.newTimerBody.hidden = collapsed;
     ui.newTimerToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const label = KE.uiText(collapsed ? 'ui.expandSection' : 'ui.collapseSection');
+    ui.newTimerToggle.setAttribute('aria-label', label);
+    ui.newTimerToggle.title = label;
   }
 
   function setSectionCollapsed(toggle, body, collapsed) {
     if (!toggle || !body) return;
     body.hidden = collapsed;
     toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const label = KE.uiText(collapsed ? 'ui.expandSection' : 'ui.collapseSection');
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
   }
 
   function toggleSection(toggle, body) {
     if (!toggle || !body) return;
     setSectionCollapsed(toggle, body, !body.hidden);
+  }
+
+  function getHomeCollapsed(section, fallback) {
+    return Object.prototype.hasOwnProperty.call(homeCollapsedSettings, section)
+      ? homeCollapsedSettings[section] : fallback;
+  }
+
+  function saveHomeCollapsed(section, collapsed) {
+    homeCollapsedSettings[section] = !!collapsed;
+    const snapshot = Object.assign({}, homeCollapsedSettings);
+    homeCollapseSave = homeCollapseSave.catch(() => {}).then(() =>
+      KE.saveSettings({ popupHomeCollapsed: snapshot })).catch(() => {});
+  }
+
+  function toggleHomeSection(section, toggle, body) {
+    toggleSection(toggle, body);
+    saveHomeCollapsed(section, body.hidden);
+  }
+
+  function applyHomeCollapsedSettings() {
+    const collapsed = {
+      stats: getHomeCollapsed('stats', false),
+      active: getHomeCollapsed('active', false),
+      frequency: getHomeCollapsed('frequency', false),
+      newTimer: getHomeCollapsed('newTimer', KE.state.active.length > 0),
+      today: getHomeCollapsed('today', true),
+      recent: getHomeCollapsed('recent', true),
+    };
+    setSectionCollapsed(ui.statsToggle, ui.statsBody, collapsed.stats);
+    setSectionCollapsed(ui.activeToggle, ui.activeBody, collapsed.active);
+    setSectionCollapsed(ui.frequencyToggle, ui.frequencyBody, collapsed.frequency);
+    setNewTimerCollapsed(collapsed.newTimer);
+    setSectionCollapsed(ui.todayToggle, ui.today, collapsed.today);
+    setSectionCollapsed(ui.recentToggle, ui.recent, collapsed.recent);
+  }
+
+  function normalizedHomeOrder(value) {
+    const saved = Array.isArray(value) ? value : [];
+    return saved.filter((id, index) => HOME_SECTION_IDS.includes(id) && saved.indexOf(id) === index)
+      .concat(HOME_SECTION_IDS.filter((id) => !saved.includes(id)));
+  }
+
+  function applyHomeLayout(settings) {
+    const sections = {
+      stats: ui.statsSec,
+      active: ui.activeSec,
+      frequency: ui.frequencySec,
+      newTimer: ui.newTimerSec,
+      today: ui.todaySec,
+      recent: ui.recentSec,
+    };
+    normalizedHomeOrder(settings.popupHomeOrder).forEach((id) => {
+      if (sections[id]) ui.homeLayout.appendChild(sections[id]);
+    });
+    const saved = settings.popupHomeVisibility;
+    const visible = {
+      stats: true,
+      active: true,
+      frequency: false,
+      newTimer: true,
+      today: settings.hideContinueToday !== true,
+      recent: settings.hideRecents !== true,
+    };
+    if (saved && typeof saved === 'object') {
+      HOME_SECTION_IDS.forEach((id) => {
+        if (Object.prototype.hasOwnProperty.call(saved, id)) visible[id] = saved[id] !== false;
+      });
+    }
+    Object.keys(sections).forEach((id) => {
+      sections[id].hidden = !visible[id];
+    });
+    ui.frequencyMetric = settings.frequencyMetric === 'diversity' ? 'diversity' : 'hours';
   }
 
   let groupMode = true;
@@ -729,6 +816,7 @@
         renderDayPage();
       }, async () => {
         if (dayEditRow === editTarget) dayEditRow = null;
+        await invalidateFrequencyMonth(t.begin);
         dayPageCache.clear();
         await KE.localRemove(['keCacheToday', 'keCacheRecent']);
         await refreshDayEntries(true);
@@ -754,6 +842,7 @@
     setButtonLoading(button, true);
     try {
       await KE.api('/api/timesheets/' + encodeURIComponent(entry.id), { method: 'DELETE' });
+      await invalidateFrequencyMonth(entry.begin);
       dayPageCache.clear();
       await KE.localRemove(['keCacheToday', 'keCacheRecent']);
       await refreshDayEntries(true);
@@ -894,6 +983,7 @@
     ui.dayView.hidden = true;
     ui.homeView.hidden = false;
     ui.foot.hidden = false;
+    refreshFrequency(false).catch(() => {});
   }
 
   async function refreshRecent(force, silent) {
@@ -1241,6 +1331,7 @@
     await refreshToday();
     await refreshRecent();
     await refreshStats();
+    await refreshFrequency(false);
   }
 
   async function refreshStats() {
@@ -1282,6 +1373,229 @@
     ui.statsWeek.textContent = KE.formatHms(weekSec);
   }
 
+  function frequencyCacheKey(date) {
+    return 'keCacheFrequency_' + date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+  }
+
+  async function invalidateFrequencyMonth(begin) {
+    const date = begin ? new Date(begin) : new Date();
+    if (Number.isNaN(date.getTime())) return;
+    await KE.localRemove([frequencyCacheKey(date)]);
+  }
+
+  function frequencyTaskKey(entry) {
+    const project = KE.entityId(entry && entry.project) || KE.norm(KE.describeProjectRef(entry && entry.project));
+    const activity = KE.entityId(entry && entry.activity) || KE.norm(KE.describeActivityRef(entry && entry.activity));
+    const description = KE.norm(String((entry && entry.description) || '').trim());
+    return [project, activity, description].join('|');
+  }
+
+  function storedEntryDuration(entry) {
+    if (entry && entry.duration != null && Number.isFinite(Number(entry.duration))) {
+      return Math.max(0, Math.floor(Number(entry.duration)));
+    }
+    const begin = new Date(entry && entry.begin).getTime();
+    const end = new Date(entry && entry.end).getTime();
+    return Number.isFinite(begin) && Number.isFinite(end) ? Math.max(0, Math.floor((end - begin) / 1000)) : 0;
+  }
+
+  async function fetchFrequencyMonth(date) {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const begin = KE.todayKey(new Date(year, month, 1));
+    const end = KE.todayKey(new Date(year, month + 1, 0));
+    const days = {};
+    const seen = new Set();
+    let page = 1;
+    while (true) {
+      const query = '?begin=' + encodeURIComponent(begin + 'T00:00:00') +
+        '&end=' + encodeURIComponent(end + 'T23:59:59') +
+        '&size=' + FREQUENCY_PAGE_SIZE + '&page=' + page;
+      const batch = KE.asArray(await KE.apiGet('/api/timesheets' + query));
+      let added = 0;
+      batch.forEach((entry) => {
+        const key = String(entry && entry.id != null ? entry.id :
+          [entry && entry.begin, entry && entry.project, entry && entry.activity, entry && entry.description].join('|'));
+        if (!entry || seen.has(key)) return;
+        seen.add(key);
+        added++;
+        const day = KE.beginDayKey(entry.begin);
+        if (!entry.end || day < begin || day > end) return;
+        const value = days[day] || (days[day] = { seconds: 0, tasks: [] });
+        value.seconds += storedEntryDuration(entry);
+        const task = frequencyTaskKey(entry);
+        if (task && !value.tasks.includes(task)) value.tasks.push(task);
+      });
+      if (batch.length < FREQUENCY_PAGE_SIZE || added === 0) break;
+      page++;
+    }
+    return { days: days };
+  }
+
+  async function getFrequencyMonth(date, force) {
+    const key = frequencyCacheKey(date);
+    if (!force) {
+      const cached = await KE.cacheGet(key);
+      if (cached && KE.cacheFresh(cached, KE.CACHE_TTL.frequency) && cached.data) return cached.data;
+    }
+    const data = await fetchFrequencyMonth(date);
+    await KE.cacheSet(key, data);
+    return data;
+  }
+
+  function frequencyIntensity(value, metric) {
+    if (!(value > 0)) return 0;
+    if (metric === 'diversity') return Math.min(4, Math.floor(value));
+    if (value >= 7 * 3600) return 4;
+    if (value >= 5 * 3600) return 3;
+    if (value >= 3 * 3600) return 2;
+    return 1;
+  }
+
+  function formatFrequencyDate(dayKey) {
+    const date = new Date(dayKey + 'T12:00:00');
+    return date.toLocaleDateString(KE.uiLocale || undefined, {
+      day: 'numeric', month: 'long', year: 'numeric',
+    });
+  }
+
+  function frequencyFirstWeekday() {
+    const localeTag = KE.uiLocale || 'en';
+    try {
+      const locale = new Intl.Locale(localeTag);
+      const info = locale.weekInfo || (typeof locale.getWeekInfo === 'function' && locale.getWeekInfo());
+      if (info && info.firstDay) return info.firstDay % 7;
+    } catch (e) {}
+    return /^(en|ja)(-|$)/i.test(localeTag) ? 0 : 1;
+  }
+
+  function renderFrequencyCalendar(data, date) {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    renderedFrequencyMonthKey = frequencyCacheKey(date);
+    ui.frequencyMonth.textContent = date.toLocaleDateString(KE.uiLocale || undefined, {
+      month: 'long', year: 'numeric',
+    });
+    const firstWeekday = frequencyFirstWeekday();
+    const weekdays = [];
+    const monday = new Date(2024, 0, 1);
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(monday);
+      day.setDate(monday.getDate() + ((firstWeekday + i + 6) % 7));
+      weekdays.push(day.toLocaleDateString(KE.uiLocale || undefined, { weekday: 'short' }).slice(0, 1));
+    }
+    ui.frequencyWeekdays.replaceChildren();
+    weekdays.forEach((label) => {
+      const cell = document.createElement('span');
+      cell.textContent = label;
+      ui.frequencyWeekdays.appendChild(cell);
+    });
+
+    const first = new Date(year, month, 1);
+    const offset = (first.getDay() - firstWeekday + 7) % 7;
+    const numberOfDays = new Date(year, month + 1, 0).getDate();
+    const cellCount = Math.ceil((offset + numberOfDays) / 7) * 7;
+    const todayKey = KE.todayKey();
+    const selectedMetric = ui.frequencyMetric;
+    const totals = data.days || {};
+    const activeByDay = {};
+    const currentMonth = year === new Date().getFullYear() && month === new Date().getMonth();
+    if (currentMonth) {
+      (KE.state.active || []).forEach((entry) => {
+        const day = KE.beginDayKey(entry.begin);
+        if (!day || day.slice(0, 7) !== beginMonthKey(year, month)) return;
+        const value = activeByDay[day] || (activeByDay[day] = { seconds: 0, tasks: new Set() });
+        const beginMs = new Date(entry.begin).getTime();
+        if (!Number.isNaN(beginMs)) value.seconds += Math.max(0, Math.floor((Date.now() - beginMs) / 1000));
+        value.tasks.add(frequencyTaskKey(entry));
+      });
+    }
+    ui.frequencyGrid.replaceChildren();
+    for (let index = 0; index < cellCount; index++) {
+      const dayNumber = index - offset + 1;
+      if (dayNumber < 1 || dayNumber > numberOfDays) {
+        const blank = document.createElement('span');
+        blank.className = 'ke-pop-frequency-empty';
+        blank.setAttribute('aria-hidden', 'true');
+        ui.frequencyGrid.appendChild(blank);
+        continue;
+      }
+      const dayKey = KE.todayKey(new Date(year, month, dayNumber));
+      const cached = totals[dayKey] || { seconds: 0, tasks: [] };
+      const active = activeByDay[dayKey];
+      const seconds = Math.max(0, Number(cached.seconds) || 0) + (active ? active.seconds : 0);
+      const taskSet = new Set(cached.tasks || []);
+      if (active) active.tasks.forEach((task) => taskSet.add(task));
+      const value = selectedMetric === 'diversity' ? taskSet.size : seconds;
+      const level = frequencyIntensity(value, selectedMetric);
+      const cell = document.createElement('div');
+      cell.className = 'ke-pop-frequency-day' + (dayKey === todayKey ? ' ke-today' : '');
+      cell.dataset.level = String(level);
+      cell.dataset.day = dayKey;
+      cell.setAttribute('role', 'listitem');
+      let metricLabel;
+      if (selectedMetric === 'diversity') {
+        metricLabel = value + ' ' + KE.uiText('ui.frequencyTasksUnit');
+      } else {
+        const hours = new Intl.NumberFormat(KE.uiLocale || undefined, { maximumFractionDigits: 1 }).format(value / 3600);
+        metricLabel = hours + ' ' + KE.uiText('ui.frequencyHoursUnit');
+      }
+      const label = formatFrequencyDate(dayKey) + ' · ' + metricLabel;
+      cell.title = label;
+      cell.setAttribute('aria-label', label);
+      cell.appendChild(KE.el('span', '', String(dayNumber)));
+      ui.frequencyGrid.appendChild(cell);
+    }
+  }
+
+  function beginMonthKey(year, month) {
+    return year + '-' + String(month + 1).padStart(2, '0');
+  }
+
+  async function refreshFrequency(force) {
+    if (!ui.frequencySec || ui.frequencySec.hidden) return true;
+    const sequence = ++frequencyLoadSequence;
+    const requestedMonth = new Date(frequencyMonth);
+    const requestedMonthKey = frequencyCacheKey(requestedMonth);
+    const keepExistingCalendar = renderedFrequencyMonthKey === requestedMonthKey;
+    ui.frequencyMonth.textContent = requestedMonth.toLocaleDateString(KE.uiLocale || undefined, {
+      month: 'long', year: 'numeric',
+    });
+    if (!keepExistingCalendar) {
+      ui.frequencyGrid.replaceChildren();
+      const loading = document.createElement('div');
+      loading.className = 'ke-pop-frequency-loading';
+      const spinner = document.createElement('span');
+      spinner.className = 'ke-pop-spinner';
+      spinner.setAttribute('aria-hidden', 'true');
+      const loadingLabel = document.createElement('span');
+      loadingLabel.textContent = KE.T.loading;
+      loading.appendChild(spinner);
+      loading.appendChild(loadingLabel);
+      ui.frequencyGrid.appendChild(loading);
+    }
+    try {
+      const data = await getFrequencyMonth(requestedMonth, !!force);
+      if (sequence !== frequencyLoadSequence) return false;
+      renderFrequencyCalendar(data, requestedMonth);
+      return true;
+    } catch (e) {
+      if (sequence !== frequencyLoadSequence) return false;
+      if (keepExistingCalendar) return false;
+      ui.frequencyGrid.replaceChildren();
+      const error = document.createElement('div');
+      error.className = 'ke-pop-empty';
+      error.textContent = popError(e, KE.T.refreshFail);
+      ui.frequencyGrid.appendChild(error);
+      return false;
+    }
+  }
+
+  function moveFrequencyMonth(delta) {
+    frequencyMonth = new Date(frequencyMonth.getFullYear(), frequencyMonth.getMonth() + delta, 1);
+    refreshFrequency(false).catch(() => {});
+  }
+
   async function boot() {
     ui = {
       loading: $('ke-pop-loading'),
@@ -1293,11 +1607,19 @@
        confirmTitle: $('ke-pop-confirm-title'), confirmMessage: $('ke-pop-confirm-message'),
        confirmCancel: $('ke-pop-confirm-cancel'), confirmAccept: $('ke-pop-confirm-accept'),
        homeView: $('ke-pop-home-view'), dayView: $('ke-pop-day-view'), dayList: $('ke-pop-day-list'),
+       homeLayout: $('ke-pop-home-layout'),
+       statsToggle: $('ke-pop-stats-toggle'), statsBody: $('ke-pop-stats-body'),
+       activeToggle: $('ke-pop-active-toggle'), activeBody: $('ke-pop-active-body'),
+       frequencyToggle: $('ke-pop-frequency-toggle'), frequencyBody: $('ke-pop-frequency-body'),
        dayTitle: $('ke-pop-day-title'), dayPeriod: $('ke-pop-day-period'),
        dayPagination: $('ke-pop-day-pagination'), dayPrev: $('ke-pop-day-prev'),
        dayNext: $('ke-pop-day-next'), dayPageInfo: $('ke-pop-day-page-info'),
        statsToday: $('ke-pop-stats-today'), statsWeek: $('ke-pop-stats-week'),
-      newTimerToggle: $('ke-pop-new-toggle'), newTimerBody: $('ke-pop-new-body'),
+       statsSec: $('ke-pop-stats-sec'), activeSec: $('ke-pop-active-sec'),
+       frequencySec: $('ke-pop-frequency-sec'), frequencyMonth: $('ke-pop-frequency-month'),
+       frequencyGrid: $('ke-pop-frequency-grid'), frequencyWeekdays: $('ke-pop-frequency-weekdays'),
+       newTimerToggle: $('ke-pop-new-toggle'), newTimerBody: $('ke-pop-new-body'),
+       newTimerSec: $('ke-pop-new-sec'),
       recent: $('ke-pop-recent'),
       todayToggle: $('ke-pop-today-toggle'), recentToggle: $('ke-pop-recent-toggle'),
       todaySec: $('ke-pop-today-sec'), recentSec: $('ke-pop-recent-sec'),
@@ -1346,6 +1668,18 @@
         refreshDayEntries().catch(() => {});
       }
     };
+    $('ke-pop-frequency-prev').onclick = () => moveFrequencyMonth(-1);
+    $('ke-pop-frequency-next').onclick = () => moveFrequencyMonth(1);
+    $('ke-pop-frequency-refresh').onclick = async () => {
+      const btn = $('ke-pop-frequency-refresh');
+      btn.disabled = true;
+      try {
+        const ok = await refreshFrequency(true);
+        showToast(ok ? KE.T.listsUpdated : KE.T.refreshFail, ok ? 'ok' : 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    };
     $('ke-pop-day-refresh').onclick = async () => {
       const btn = $('ke-pop-day-refresh');
       btn.disabled = true;
@@ -1357,9 +1691,15 @@
         btn.disabled = false;
       }
     };
-    ui.newTimerToggle.onclick = () => setNewTimerCollapsed(!ui.newTimerBody.hidden);
-    ui.todayToggle.onclick = () => toggleSection(ui.todayToggle, ui.today);
-    ui.recentToggle.onclick = () => toggleSection(ui.recentToggle, ui.recent);
+    ui.newTimerToggle.onclick = () => {
+      setNewTimerCollapsed(!ui.newTimerBody.hidden);
+      saveHomeCollapsed('newTimer', ui.newTimerBody.hidden);
+    };
+    ui.statsToggle.onclick = () => toggleHomeSection('stats', ui.statsToggle, ui.statsBody);
+    ui.activeToggle.onclick = () => toggleHomeSection('active', ui.activeToggle, ui.activeBody);
+    ui.frequencyToggle.onclick = () => toggleHomeSection('frequency', ui.frequencyToggle, ui.frequencyBody);
+    ui.todayToggle.onclick = () => toggleHomeSection('today', ui.todayToggle, ui.today);
+    ui.recentToggle.onclick = () => toggleHomeSection('recent', ui.recentToggle, ui.recent);
     ui.draftCheck.onchange = () => { toggleDraftMode(ui.draftCheck.checked).catch(() => {}); };
     $('ke-pop-draft-config').onclick = () => { openDraftSettings().catch(() => {}); };
     $('ke-pop-open').onclick = async () => {
@@ -1378,6 +1718,15 @@
 
     try {
       const settings = await KE.getSettings();
+      applyHomeLayout(settings);
+      homeCollapsedSettings = settings.popupHomeCollapsed && typeof settings.popupHomeCollapsed === 'object'
+        ? Object.keys(settings.popupHomeCollapsed).reduce((out, key) => {
+          if (HOME_SECTION_IDS.includes(key) && typeof settings.popupHomeCollapsed[key] === 'boolean') {
+            out[key] = settings.popupHomeCollapsed[key];
+          }
+          return out;
+        }, {})
+        : {};
       const base = KE.normalizeBaseUrl(settings.kimaiBaseUrl || '');
       if (!base) {
         ui.setupMsg.textContent = KE.uiText('ui.popupSetupNoBase');
@@ -1495,10 +1844,6 @@
 
       renderFootTips();
       ui.draftRow.hidden = settings.draftEnabled !== true;
-      setSectionCollapsed(ui.todayToggle, ui.today, true);
-      setSectionCollapsed(ui.recentToggle, ui.recent, true);
-      ui.todaySec.hidden = settings.hideContinueToday === true;
-      ui.recentSec.hidden = settings.hideRecents === true;
       await loadGroupMode();
       const formError = await loadNewForm(false);
       if (formError) {
@@ -1506,6 +1851,7 @@
         return;
       }
       await refresh();
+      applyHomeCollapsedSettings();
       show('main');
       tick = setInterval(tickDurations, 1000);
       if (tickToday) clearInterval(tickToday);
