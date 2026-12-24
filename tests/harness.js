@@ -1072,9 +1072,12 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   popEls['ke-pop-day-period'].fire('change');
   await sleep(250);
   let dayRow = findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row')[0];
-  check('today entries show edit and delete actions', !!dayRow &&
+  check('today entries show resume, edit and delete actions', !!dayRow &&
     findAll(popEls['ke-pop-day-list'], 'ke-pop-day-row').length === 10 &&
     findAll(popEls['ke-pop-day-list'], 'ke-pop-day-heading').length === 1 &&
+    findAll(dayRow, 'ke-pop-btn-go').length === 1 &&
+    findAll(dayRow, 'ke-pop-btn-go')[0].textContent === '▶' &&
+    findAll(dayRow, 'ke-pop-btn-go')[0].getAttribute('aria-label') === KE.T.trackerResume &&
     findAll(dayRow, 'ke-pop-btn-edit').length === 1 &&
     findAll(dayRow, 'ke-pop-btn-delete').length === 1 &&
     findAll(dayRow, 'ke-pop-btn-delete')[0].getAttribute('aria-label') === KE.T.deleteEntry &&

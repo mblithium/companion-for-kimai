@@ -696,6 +696,19 @@
       (t.description ? ' — ' + t.description : '');
     info.appendChild(title);
     info.appendChild(sub);
+    if (t.end) {
+      const resume = document.createElement('button');
+      resume.className = 'ke-pop-btn ke-pop-btn-go';
+      resume.type = 'button';
+      resume.textContent = '▶';
+      resume.title = KE.T.trackerResume;
+      resume.setAttribute('aria-label', KE.T.trackerResume);
+      resume.addEventListener('click', () => continueTimer(t, resume));
+      row.appendChild(info);
+      row.appendChild(resume);
+    } else {
+      row.appendChild(info);
+    }
     const edit = document.createElement('button');
     edit.className = 'ke-pop-btn ke-pop-btn-edit';
     edit.type = 'button';
@@ -730,7 +743,6 @@
     remove.title = KE.T.deleteEntry;
     remove.setAttribute('aria-label', KE.T.deleteEntry);
     remove.addEventListener('click', () => { deleteDayEntry(t, remove).catch(() => {}); });
-    row.appendChild(info);
     row.appendChild(edit);
     row.appendChild(remove);
     return row;
