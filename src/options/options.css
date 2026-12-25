@@ -49,6 +49,7 @@ body {
 .ke-opt-home-sections { display: flex; flex-direction: column; gap: 4px; }
 .ke-opt-home-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ke-opt-home-row .ke-opt-check { flex: 1; margin-top: 4px; }
+.ke-opt-home-required { font-size: 11px; opacity: 0.65; white-space: nowrap; }
 .ke-opt-home-order { display: inline-flex; gap: 4px; }
 .ke-opt-move {
   width: 28px; height: 26px; padding: 0;

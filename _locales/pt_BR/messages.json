@@ -959,6 +959,10 @@
     "message": "Resumo de tempo",
     "description": "Popup section label."
   },
+  "ui_activeRequired": {
+    "message": "Sempre ativo",
+    "description": "Indicator that the active timer section is mandatory."
+  },
   "ui_collapseSection": {
     "message": "Recolher seção",
     "description": "Accessible label for collapsing a popup section."

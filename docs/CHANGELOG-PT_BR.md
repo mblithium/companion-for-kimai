@@ -4,6 +4,10 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [0.28.2] — 2026-12-25
+### Corrigido
+- As seções “Rodando agora” e “Novo timer” do popup ficam sempre ativadas.
+
 ## [0.28.1] — 2026-12-05
 ### Added
 - Ação com confirmação para apagar registros nas listas de dia, semana e mês

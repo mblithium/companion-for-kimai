@@ -959,6 +959,10 @@
     "message": "Sumar de timp",
     "description": "Popup section label."
   },
+  "ui_activeRequired": {
+    "message": "Întotdeauna activ",
+    "description": "Indicator that the active timer section is mandatory."
+  },
   "ui_collapseSection": {
     "message": "Restrânge secțiunea",
     "description": "Accessible label for collapsing a popup section."

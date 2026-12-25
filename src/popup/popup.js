@@ -543,6 +543,8 @@
         if (Object.prototype.hasOwnProperty.call(saved, id)) visible[id] = saved[id] !== false;
       });
     }
+    visible.active = true;
+    visible.newTimer = true;
     Object.keys(sections).forEach((id) => {
       sections[id].hidden = !visible[id];
     });

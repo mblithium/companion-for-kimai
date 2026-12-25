@@ -175,6 +175,8 @@
         if (Object.prototype.hasOwnProperty.call(saved, id)) visible[id] = saved[id] !== false;
       });
     }
+    visible.active = true;
+    visible.newTimer = true;
     const checkboxIds = {
       stats: 'ke-opt-home-stats',
       active: 'ke-opt-home-active',
@@ -184,6 +186,8 @@
       recent: 'ke-opt-home-recent',
     };
     HOME_SECTION_IDS.forEach((id) => { $(checkboxIds[id]).checked = !!visible[id]; });
+    $('ke-opt-home-active').disabled = true;
+    $('ke-opt-home-new-timer').disabled = true;
     savedFrequencyMetric = settings.frequencyMetric === 'diversity' ? 'diversity' : 'hours';
     $('ke-opt-frequency-metric').value = savedFrequencyMetric;
     container.querySelectorAll('[data-move]').forEach((btn) => {
@@ -258,9 +262,9 @@
   function readPopupHomeVisibility() {
     return {
       stats: $('ke-opt-home-stats').checked,
-      active: $('ke-opt-home-active').checked,
+      active: true,
       frequency: $('ke-opt-home-frequency').checked,
-      newTimer: $('ke-opt-home-new-timer').checked,
+      newTimer: true,
       today: $('ke-opt-home-today').checked,
       recent: $('ke-opt-home-recent').checked,
     };

@@ -2254,6 +2254,8 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     popEls['ke-opt-hide-actionbar'].checked === false &&
     popEls['ke-opt-home-stats'].checked === true &&
     popEls['ke-opt-home-active'].checked === true &&
+    popEls['ke-opt-home-active'].disabled === true &&
+    popEls['ke-opt-home-new-timer'].disabled === true &&
     popEls['ke-opt-home-frequency'].checked === false &&
     popEls['ke-opt-home-new-timer'].checked === true &&
     popEls['ke-opt-home-recent'].checked === true &&
@@ -2349,8 +2351,9 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     stored.keSettings.frequencyMetric === 'diversity' &&
     stored.keSettings.popupHomeOrder.join(',') === 'stats,active,frequency,newTimer,today,recent' &&
     stored.keSettings.popupHomeVisibility.stats === false &&
+    stored.keSettings.popupHomeVisibility.active === true &&
     stored.keSettings.popupHomeVisibility.frequency === true &&
-    stored.keSettings.popupHomeVisibility.newTimer === false, stored.keSettings);
+    stored.keSettings.popupHomeVisibility.newTimer === true, stored.keSettings);
   const prevPopupSettings = stored.keSettings;
   stored.keSettings = { kimaiBaseUrl: 'https://kimai.exemplo', hideRecents: true, hideContinueToday: true };
   storedLocal.keApiToken = 'popup-token';
@@ -2379,7 +2382,7 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
     kimaiBaseUrl: 'https://kimai.exemplo',
     frequencyMetric: 'diversity',
     popupHomeOrder: ['active', 'frequency', 'stats', 'newTimer', 'today', 'recent'],
-    popupHomeVisibility: { frequency: true },
+    popupHomeVisibility: { active: false, frequency: true, newTimer: false },
   };
   eval(POP_SRC);
   await sleep(500);
@@ -2388,7 +2391,9 @@ function pageToast() { return findAll(document.body, 'ke-toast')[0]; }
   const frequencyTodayCell = frequencyCells.find((cell) => cell.dataset.day === frequencyToday);
   check('frequency calendar opens on current month',
     popEls['ke-pop-frequency-month'].textContent.includes(String(frequencyYear)) &&
-    frequencyTodayCell && frequencyTodayCell.dataset.level === '2');
+    frequencyTodayCell && frequencyTodayCell.dataset.level === '2' &&
+    popEls['ke-pop-active-sec'].hidden === false &&
+    popEls['ke-pop-new-sec'].hidden === false);
   check('frequency widget collapses and expands',
     popEls['ke-pop-frequency-body'].hidden === false);
   popEls['ke-pop-frequency-toggle'].fire('click');

@@ -959,6 +959,10 @@
     "message": "時間の概要",
     "description": "Popup section label."
   },
+  "ui_activeRequired": {
+    "message": "常に有効",
+    "description": "Indicator that the active timer section is mandatory."
+  },
   "ui_collapseSection": {
     "message": "セクションを折りたたむ",
     "description": "Accessible label for collapsing a popup section."
