@@ -4,6 +4,15 @@ English version. [Leia em português](docs/CHANGELOG-PT_BR.md).
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.29.0] — 2026-12-27
+### Added
+- A modular popup home with a monthly frequency calendar, hours/task-diversity
+  metrics, month navigation, refresh, and per-widget settings.
+- Reorderable popup sections with saved collapse states.
+### Changed
+- “Running now” and “New timer” are mandatory popup sections.
+- Same-month calendar refreshes keep the existing calendar visible.
+
 ## [0.28.2] — 2026-12-25
 ### Fixed
 - The popup's “Running now” and “New timer” sections are always enabled.

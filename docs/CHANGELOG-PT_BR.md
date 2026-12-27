@@ -4,6 +4,16 @@ Versão em português. [English version](../CHANGELOG.md).
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [0.29.0] — 2026-12-27
+### Added
+- Tela inicial modular no popup com calendário mensal de frequência, métricas
+  de horas/diversidade de tarefas, navegação entre meses, atualização e opções
+  próprias para o widget.
+- Seções do popup reordenáveis e com estado de recolhimento salvo.
+### Changed
+- “Rodando agora” e “Novo timer” são seções obrigatórias do popup.
+- Atualizações do mesmo mês mantêm o calendário visível durante o carregamento.
+
 ## [0.28.2] — 2026-12-25
 ### Corrigido
 - As seções “Rodando agora” e “Novo timer” do popup ficam sempre ativadas.
